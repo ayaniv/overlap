@@ -5,6 +5,10 @@ newest first. This file is auto-maintained: a GitHub Actions workflow
 (`.github/workflows/update-changelog.yml`) appends a new entry automatically whenever a
 PR merges into `main`. Manual edits to old entries are safe — only new entries are appended.
 
+## 2026-12-01
+
+- [#98](https://github.com/ayaniv/overlap/pull/98) Close offices on their local weekends
+
 ## 2026-08-18
 
 - [#80](https://github.com/ayaniv/overlap/pull/80) Rename "Find Time" CTA to "Find overlap"
