@@ -1,3 +1,4 @@
+import { neoOrbitPath } from './neoRing';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { CENTER, handAngle } from './geometry';
@@ -5,20 +6,20 @@ import { CENTER, handAngle } from './geometry';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const REDUCED_MOTION_INTERVAL_MS = 1000;
 
-// Drives a clockwise rotation of exactly one full turn per 60 seconds by writing the SVG
-// transform directly to the DOM, entirely independent of React re-renders. This hook must be
-// the *only* thing that ever sets this attribute: the caller must not also bind it to a
-// reactive `transform` prop (e.g. off the app's once-a-second `now` state) — that re-render
-// would clobber whatever frame-accurate angle was just written here, producing a once-a-second
-// stutter that's most visible right at the 12 o'clock mark, the one point on the dial with a
-// fixed reference (the triangle marker) to expose the misalignment against. Under
-// prefers-reduced-motion this ticks once a second instead of animating continuously, but still
-// owns the attribute itself for the same reason.
-export function useSweepAngle(elementRef: RefObject<SVGGElement | null>): void {
+// Owns the animated DOM attribute between React renders. Circles rotate the
+// group; Neo rings update the path by cumulative length. The caller supplies
+// only the initial value, so its once-a-second renders do not reset the motion.
+// Reduced motion uses one update per second.
+export function useSweepAngle(elementRef: RefObject<SVGGElement | null>, neo = false): void {
   useEffect(() => {
     const setAngle = () => {
       const node = elementRef.current;
       if (node) {
+        if (neo) {
+          node.removeAttribute('transform');
+          node.querySelector('path')?.setAttribute('d', neoOrbitPath((Date.now() % 60000) / 1000));
+          return;
+        }
         node.setAttribute('transform', `rotate(${handAngle(new Date()).toFixed(3)} ${CENTER} ${CENTER})`);
       }
     };
@@ -37,5 +38,5 @@ export function useSweepAngle(elementRef: RefObject<SVGGElement | null>): void {
     frameId = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(frameId);
-  }, [elementRef]);
+  }, [elementRef, neo]);
 }

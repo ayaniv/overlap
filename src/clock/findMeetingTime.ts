@@ -1,3 +1,4 @@
+import { getHolidays, locationCountry } from './holidays';
 import { getCityTime, isWithinWorkingHours } from './cityTime';
 import { MS_PER_HOUR } from './geometry';
 import type { Location } from './types';
@@ -13,13 +14,37 @@ export type CityWindow = {
 // starting at 0 (now) rather than "tomorrow" — its current stretch of
 // in-hours time is exactly what a meeting right now would land inside of.
 export function getNextWorkingWindow(now: Date, location: Location): CityWindow {
-  const { frac } = getCityTime(now, location.timezoneId);
-  const { workStart, workEnd } = location;
-  if (isWithinWorkingHours(frac, workStart, workEnd)) {
-    return { id: location.id, startOffsetHours: 0, endOffsetHours: workEnd - frac };
+  for (let day = 0; day < 8; day++) {
+    const reference = new Date(now.getTime() + day * 24 * MS_PER_HOUR);
+    const { frac } = getCityTime(reference, location.timezoneId);
+    const { workStart, workEnd } = location;
+    const start = day > 0 ? workStart - frac : isWithinWorkingHours(frac, workStart, workEnd) ? 0 : (((workStart - frac) % 24) + 24) % 24;
+    const end = start === 0 ? workEnd - frac : start + workEnd - workStart;
+    const window = { id: location.id, startOffsetHours: day * 24 + start, endOffsetHours: day * 24 + end };
+    if (openWindowParts(now, window, location).length) return window;
   }
-  const hoursUntilStart = (((workStart - frac) % 24) + 24) % 24;
-  return { id: location.id, startOffsetHours: hoursUntilStart, endOffsetHours: hoursUntilStart + (workEnd - workStart) };
+  throw new Error('overlap: no open working day within eight days');
+}
+
+// US and Israel use whole-hour UTC offsets. Splitting at each UTC hour also
+// splits at their local midnight, including a daylight-saving transition.
+function openWindowParts(now: Date, window: CityWindow, location: Location): CityWindow[] {
+  if (!locationCountry(location)) return [window];
+  const start = now.getTime() + window.startOffsetHours * MS_PER_HOUR;
+  const end = now.getTime() + window.endOffsetHours * MS_PER_HOUR;
+  const parts: CityWindow[] = [];
+  for (let cursor = start; cursor < end;) {
+    const next = Math.min(end, (Math.floor(cursor / MS_PER_HOUR) + 1) * MS_PER_HOUR);
+    if (!getHolidays(new Date(cursor), location).some(h => h.closed)) {
+      const left = (cursor - now.getTime()) / MS_PER_HOUR;
+      const right = (next - now.getTime()) / MS_PER_HOUR;
+      const previous = parts.at(-1);
+      if (previous && previous.endOffsetHours === left) previous.endOffsetHours = right;
+      else parts.push({ id: location.id, startOffsetHours: left, endOffsetHours: right });
+    }
+    cursor = next;
+  }
+  return parts;
 }
 
 const CYCLE_HOURS = 24;
@@ -125,6 +150,7 @@ function snapForwardToQuarterHour(now: Date, window: { startOffsetHours: number;
 
 function classifyCity(now: Date, offsetMs: number, location: Location): CityFitStatus {
   const candidate = new Date(now.getTime() + offsetMs);
+  if (getHolidays(candidate, location).some(h => h.closed)) return 'out';
   const { frac } = getCityTime(candidate, location.timezoneId);
   const { workStart, workEnd } = location;
   if (isWithinWorkingHours(frac, workStart, workEnd)) return 'in-hours';
@@ -160,7 +186,7 @@ const hasPositiveWidth = (window: CityWindow) => window.startOffsetHours < windo
 // Takes the home occurrence as a parameter rather than deriving it, so
 // findBestMeetingOffset can run the same search against more than one of them
 // — see homeOccurrences there.
-function sweepWithinHomeBound(now: Date, homeWindow: CityWindow, includedRings: Location[], cityCount: number) {
+function sweepWithinHomeBound(now: Date, homeWindow: CityWindow, includedRings: Location[], cityCount: number, home: Location) {
   const homeBound = widenWindow(homeWindow, STRETCH_HOURS);
 
   // a ring's own next occurrence and the one following it (its next day's
@@ -170,15 +196,29 @@ function sweepWithinHomeBound(now: Date, homeWindow: CityWindow, includedRings: 
   // actually overlaps.
   const ringCandidateWindows = (widenHours: number) =>
     includedRings.flatMap((ring) => {
-      const occurrences = [getNextWorkingWindow(now, ring), getFollowingWorkingWindow(now, ring)];
+      const referenceOffset = Math.max(0, homeWindow.startOffsetHours - 24);
+      const reference = new Date(now.getTime() + referenceOffset * MS_PER_HOUR);
+      const occurrences = [getNextWorkingWindow(reference, ring), getFollowingWorkingWindow(reference, ring)]
+        .map(window => ({ ...window, startOffsetHours: window.startOffsetHours + referenceOffset, endOffsetHours: window.endOffsetHours + referenceOffset }));
       return occurrences
         .map((window) => clipWindow(widenHours > 0 ? widenWindow(window, widenHours) : window, homeBound))
-        .filter(hasPositiveWidth);
+        .filter(hasPositiveWidth)
+        .flatMap(window => openWindowParts(now, window, ring))
+        .flatMap(window => openWindowParts(now, window, home))
+        .sort((a, b) => a.startOffsetHours - b.startOffsetHours)
+        .reduce<CityWindow[]>((windows, window) => {
+          // Skipping a holiday can make the next and following windows coincide.
+          const previous = windows.at(-1);
+          if (previous && previous.endOffsetHours >= window.startOffsetHours) {
+            previous.endOffsetHours = Math.max(previous.endOffsetHours, window.endOffsetHours);
+          } else windows.push(window);
+          return windows;
+        }, []);
     });
 
-  let winner = sweepMaxOverlap([homeWindow, ...ringCandidateWindows(0)]);
+  let winner = sweepMaxOverlap([...openWindowParts(now, homeWindow, home), ...ringCandidateWindows(0)]);
   if (winner.count < cityCount) {
-    const stretchedWinner = sweepMaxOverlap([homeBound, ...ringCandidateWindows(STRETCH_HOURS)]);
+    const stretchedWinner = sweepMaxOverlap([...openWindowParts(now, homeBound, home), ...ringCandidateWindows(STRETCH_HOURS)]);
     if (stretchedWinner.count > winner.count) winner = stretchedWinner;
   }
   return winner;
@@ -212,7 +252,7 @@ export function findBestMeetingOffset(now: Date, home: Location, includedRings: 
   // more cities fitting wins; on a tie the earlier time wins, so home's
   // following occurrence is only ever a fallback, never a preference
   const winner = homeOccurrences
-    .map((occurrence) => sweepWithinHomeBound(now, occurrence, includedRings, cities.length))
+    .map((occurrence) => sweepWithinHomeBound(now, occurrence, includedRings, cities.length, home))
     .reduce((best, candidate) =>
       candidate.count > best.count || (candidate.count === best.count && candidate.startOffsetHours < best.startOffsetHours)
         ? candidate

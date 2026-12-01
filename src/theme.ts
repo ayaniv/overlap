@@ -5,6 +5,7 @@
 export type ThemeName = 'original' | 'neo';
 
 export type ClockTheme = {
+  ringShape: 'circle' | 'neo';
   inHoursDot: string;
   outOfHoursDot: string;
   inHoursDotGlow: string;
@@ -55,6 +56,7 @@ const neoBlue = (alpha: number) => `rgba(0, 172, 223, ${alpha})`;
 
 export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
   original: {
+    ringShape: 'circle',
     inHoursDot: '#FFFFFF',
     outOfHoursDot: '#5E626B',
     inHoursDotGlow: 'rgba(255,255,255,0.55)',
@@ -91,6 +93,7 @@ export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
   },
   // every element is the Neo logo blue; opacity sets how strongly it reads
   neo: {
+    ringShape: 'neo',
     inHoursDot: NEO_BLUE,
     outOfHoursDot: neoBlue(0.35),
     inHoursDotGlow: neoBlue(0.6),

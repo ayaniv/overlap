@@ -61,3 +61,9 @@ describe('isValidClockConfig', () => {
     expect(isValidClockConfig({ ...VALID_CONFIG, meetings: [meeting] })).toBe(false);
   });
 });
+
+it('accepts optional ISO country codes and rejects malformed codes', () => {
+  expect(isValidClockConfig({ ...VALID_CONFIG, home: { ...VALID_CONFIG.home, countryCode: 'IL' } })).toBe(true);
+  expect(isValidClockConfig({ ...VALID_CONFIG, home: { ...VALID_CONFIG.home, countryCode: 123 } })).toBe(false);
+  expect(isValidClockConfig({ ...VALID_CONFIG, home: { ...VALID_CONFIG.home, countryCode: 'Israel' } })).toBe(false);
+});

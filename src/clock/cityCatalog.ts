@@ -5,6 +5,7 @@ export type CityEntry = {
   timezoneId: string;
   // not shown in the UI; kept because the location_added analytics event reads it
   country: string;
+  countryCode?: string;
   // state/province, shown next to the city to tell same-named cities apart
   region: string;
   population: number;
@@ -13,6 +14,7 @@ export type CityEntry = {
 // the subset of city-timezones' CityData this module reads
 type RawCity = {
   city: string;
+  iso2?: string;
   province: string;
   country: string;
   pop: number;
@@ -63,7 +65,7 @@ function toCityEntries(rawCities: RawCity[]): CityEntry[] {
     const key = `${raw.timezone}|${raw.city}|${raw.province}`;
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
-    entries.push({ label: raw.city, timezoneId: raw.timezone, country: raw.country, region: raw.province, population: raw.pop });
+    entries.push({ label: raw.city, timezoneId: raw.timezone, country: raw.country, countryCode: raw.iso2, region: raw.province, population: raw.pop });
   }
   return entries;
 }
@@ -95,6 +97,7 @@ export const FALLBACK_CITIES: CityEntry[] = [DEFAULT_HOME_CITY, ...DEFAULT_WORLD
   label: location.label,
   timezoneId: location.timezoneId,
   country: '',
+  countryCode: location.countryCode,
   region: '',
   population: 0,
 }));

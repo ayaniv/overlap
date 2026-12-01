@@ -103,6 +103,7 @@ export function buildNewLocation(input: NewLocationInput, existingIds: string[])
     id: buildLocationId(input.label || input.city.label, existingIds),
     label: input.label.trim() || input.city.label,
     timezoneId: input.city.timezoneId,
+    countryCode: input.city.countryCode,
     color: input.color,
     workStart: input.workStart,
     workEnd: input.workEnd,

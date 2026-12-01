@@ -20,7 +20,7 @@ export function getCityTime(date: Date, timeZoneId: string): CityTime {
     if (part.type === 'second') second = Number(part.value);
   }
 
-  return { hour, minute, frac: hour + minute / 60 + second / 3600, label: `${padTwoDigits(hour)}:${padTwoDigits(minute)}` };
+  return { hour, minute, frac: hour + minute / 60 + second / 3600, label: `${hour % 12 || 12}:${padTwoDigits(minute)} ${hour < 12 ? 'AM' : 'PM'}` };
 }
 
 export function getCityDateLabel(date: Date, timeZoneId: string): string {

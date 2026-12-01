@@ -11,6 +11,7 @@ function isLocation(value: unknown): value is Location {
     typeof location.id === 'string' &&
     typeof location.label === 'string' &&
     typeof location.timezoneId === 'string' &&
+    (location.countryCode === undefined || (typeof location.countryCode === 'string' && /^[A-Z]{2}$/.test(location.countryCode))) &&
     typeof location.color === 'string' &&
     typeof location.workStart === 'number' &&
     typeof location.workEnd === 'number'

@@ -30,6 +30,8 @@ describe('seconds motion', () => {
 
 describe('Neo clock face', () => {
   it('draws the Neo mark and no tick dashes only in the Neo theme', () => {
+    expect(CLOCK_THEMES.neo.ringShape).toBe('neo');
+    expect(CLOCK_THEMES.original.ringShape).toBe('circle');
     expect(CLOCK_THEMES.neo.backgroundMark).toBe(true);
     expect(CLOCK_THEMES.neo.bezelTicks).toBe(false);
     expect(CLOCK_THEMES.original.backgroundMark).toBe(false);

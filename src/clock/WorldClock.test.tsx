@@ -1024,7 +1024,7 @@ describe('WorldClock Find Time integration', () => {
     const { container } = render(
       <AnalyticsProvider service={createMockAnalyticsService()}>
         <WorldClock
-          now={NOW}
+          now={new Date('2026-01-02T12:00:00Z')}
           home={HOME}
           rings={[SF]}
           meetings={[]}
