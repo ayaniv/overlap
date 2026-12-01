@@ -109,14 +109,37 @@ describe('useClockConfig — shared_config_loaded analytics event', () => {
   });
 });
 
+it('saves the legend preference and restores it from storage or a share link', async () => {
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
+  const wrapper = ({ children }: { children: import('react').ReactNode }) => <AnalyticsProvider service={createMockAnalyticsService()}>{children}</AnalyticsProvider>;
+  const { result, unmount } = renderHook(() => useClockConfig(), { wrapper });
+  expect(result.current.config.showLegend ?? true).toBe(true);
+  await act(async () => result.current.setShowLegend(false));
+  const stored = window.localStorage.getItem('overlap:config:v1');
+  expect(parseStoredConfig(stored)?.showLegend).toBe(false);
+  expect(parseHashConfig(`#c=${encodeConfig(result.current.config)}`)?.showLegend).toBe(false);
+  unmount();
+  const restored = renderHook(() => useClockConfig(), { wrapper });
+  expect(restored.result.current.config.showLegend).toBe(false);
+  restored.unmount();
+  window.localStorage.clear();
+});
+
+it('rejects a non-boolean legend preference from saved configuration', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(parseStoredConfig(JSON.stringify({ ...SAMPLE_CONFIG, showLegend: 'false' }))).toBeNull();
+  expect(error).toHaveBeenCalled();
+});
 
 it('persists display choices and includes them in shared links', async () => {
   window.localStorage.clear();
   window.history.replaceState(null, '', '/');
   const wrapper = ({ children }: { children: React.ReactNode }) => <AnalyticsProvider service={createMockAnalyticsService()}>{children}</AnalyticsProvider>;
   const first = renderHook(() => useClockConfig(), { wrapper });
+  act(() => first.result.current.setShowLegend(false));
   act(() => first.result.current.updateDisplaySettings({ timeFormat: '12h', cityLabels: 'short' }));
-  const expected = { timeFormat: '12h', cityLabels: 'short' };
+  const expected = { timeFormat: '12h', cityLabels: 'short', showLegend: false };
   await waitFor(() => expect(parseStoredConfig(window.localStorage.getItem('overlap:config:v1'))).toMatchObject(expected));
   expect(parseHashConfig(window.location.hash)).toMatchObject(expected);
   first.unmount();

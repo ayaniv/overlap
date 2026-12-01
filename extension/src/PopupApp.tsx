@@ -21,7 +21,7 @@ export function PopupApp() {
   const analytics = useAnalytics();
   const logger = useLogger();
   const now = useNow();
-  const { config, updateDisplaySettings, addLocation, removeLocation, updateLocation, setHome, reorder } = useClockConfig();
+  const { config, setShowLegend, updateDisplaySettings, addLocation, removeLocation, updateLocation, setHome, reorder } = useClockConfig();
   const [mode, setMode] = useState<Mode>('view');
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const isPortrait = useIsPortrait();
@@ -44,6 +44,8 @@ export function PopupApp() {
 
   return (
     <WorldClock
+      showLegend={config.showLegend ?? true}
+      onShowLegendChange={setShowLegend}
       now={now}
       home={config.home}
       rings={config.rings}

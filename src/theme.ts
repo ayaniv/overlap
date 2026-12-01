@@ -140,3 +140,6 @@ export function themeName(value: unknown): ThemeName {
 
 export const THEME_NAME = themeName(import.meta.env.VITE_THEME);
 export const CLOCK_THEME = CLOCK_THEMES[THEME_NAME];
+
+// Round caps need a dash longer than the widest ring stroke.
+export const STRETCHED_ARC_DASH = '22 13';

@@ -13,8 +13,9 @@ vi.mock('../theme', async importOriginal => {
 beforeEach(() => vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true })));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-function face(iso: string, offset = 0, count = 6) {
+function face(iso: string, offset = 0, count = 6, showLegend = true) {
   return render(<AnalyticsProvider service={createMockAnalyticsService()}><WorldClock
+    showLegend={showLegend}
     now={new Date(iso)} previewOffsetMs={offset} home={NEO_HOME_CITY}
     rings={Array.from({ length: count - 1 }, (_, i) => ({ ...NEO_WORLD_CITIES[i % 5], id: `ring-${i}` }))}
     meetings={[]} mode="view" onSetMode={vi.fn()} onShare={vi.fn()} isMenuExpanded={false}
@@ -90,4 +91,15 @@ it('removes the home working arc on an Israeli closed holiday', () => {
   expect(container.querySelectorAll('circle[data-holiday-state="closed"]')).toHaveLength(1);
   expect(container.querySelectorAll('path[data-holiday-state]')).toHaveLength(5);
   expect(screen.getByRole('status').textContent).toContain('closed for Yom Kippur');
+});
+
+it.each(['2026-12-01T19:06:00Z', '2026-12-24T19:06:00Z'])('keeps the three legend entries stable at %s', instant => {
+  face(instant);
+  const legend = screen.getByRole('list', { name: 'Clock legend' });
+  expect([...legend.children].map(entry => entry.textContent)).toEqual(['Working hours', '1-hour stretch', 'Off hours']);
+});
+
+it('hides the legend when the saved setting is off', () => {
+  face('2026-12-01T19:06:00Z', 0, 6, false);
+  expect(screen.queryByRole('list', { name: 'Clock legend' })).toBeNull();
 });

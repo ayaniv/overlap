@@ -6,7 +6,7 @@
   color: var(--color-text-secondary);
   font-size: 12px;
 }
-.settings label { display: grid; gap: 6px; margin-bottom: 12px; }
+.field { display: grid; gap: 6px; margin-bottom: 12px; }
 .settings select {
   padding: 8px;
   background: var(--color-bg);

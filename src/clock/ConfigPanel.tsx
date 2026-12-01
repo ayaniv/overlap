@@ -4,6 +4,7 @@ import { ChevronIcon } from './icons/ChevronIcon';
 import styles from './ConfigPanel.module.css';
 
 export type ConfigPanelProps = {
+  settingsContent?: ReactNode;
   addLocationContent: ReactNode;
   manageLocationsContent: ReactNode;
 };
@@ -13,11 +14,12 @@ type Section = 'add' | 'manage';
 // wraps AddLocationForm and ManageLocationsList as a two-section accordion so
 // only one section (and its own CTA) is visible at a time, instead of both
 // stacked with competing buttons; defaults to Add location
-export function ConfigPanel({ addLocationContent, manageLocationsContent }: ConfigPanelProps) {
+export function ConfigPanel({ settingsContent, addLocationContent, manageLocationsContent }: ConfigPanelProps) {
   const [activeSection, setActiveSection] = useState<Section>('add');
 
   return (
     <div className={styles.panel}>
+      {settingsContent}
       <div className={styles.section}>
         <button
           type="button"

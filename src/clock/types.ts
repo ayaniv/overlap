@@ -24,6 +24,7 @@ export type DisplaySettings = {
 };
 
 export type ClockConfig = {
+  showLegend?: boolean;
   timeFormat?: DisplaySettings['timeFormat'];
   cityLabels?: DisplaySettings['cityLabels'];
   home: Location;

@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { useIsIdle, DEFAULT_IDLE_TIMEOUT_MS } from '../hooks/useIsIdle';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyticsProvider } from '../analytics/AnalyticsProvider';
@@ -68,7 +69,7 @@ const SCRUB_BIND: RingScrubBind = {
 // (see ManageLocationsList.test.tsx) — WorldClock no longer renders its own
 // on-ring remove control
 
-function renderClockWithPanel(mode: Mode, onReorder = vi.fn(), overrides: Partial<{ isPortrait: boolean; onSetMode: (mode: Mode) => void }> = {}) {
+function renderClockWithPanel(mode: Mode, onReorder = vi.fn(), overrides: Partial<{ isPortrait: boolean; onSetMode: (mode: Mode) => void; onShowLegendChange: (show: boolean) => void; onDisplaySettingsChange: (patch: Partial<import("./types").DisplaySettings>) => void }> = {}) {
   render(
     <AnalyticsProvider service={createMockAnalyticsService()}>
       <WorldClock
@@ -99,7 +100,7 @@ describe('WorldClock manage-locations list', () => {
 
     await user.click(screen.getByTestId('manage-locations-section-toggle'));
 
-    const rows = screen.getAllByRole('listitem');
+    const rows = screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'));
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Tel Aviv');
     expect(rows[1].textContent).toContain('San Francisco');
@@ -117,7 +118,7 @@ describe('WorldClock manage-locations list', () => {
 
   it('is not rendered outside edit mode, even with a mode panel present', () => {
     renderClockWithPanel('view');
-    expect(screen.queryByRole('listitem')).toBeNull();
+    expect(screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'))).toHaveLength(0);
   });
 });
 
@@ -137,7 +138,7 @@ describe('WorldClock mobile Config view (isPortrait)', () => {
     renderClockWithPanel('edit', vi.fn(), { isPortrait: true });
 
     expect(screen.getByTestId('mobile-add-location-body').textContent).toBe('Form'); // the addLocationContent passed in
-    expect(screen.getAllByRole('listitem')).toHaveLength(2); // Manage locations rows, visible without any click
+    expect(screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'))).toHaveLength(2); // Manage locations rows, visible without any click
     expect(screen.queryByTestId('manage-locations-section-toggle')).toBeNull(); // no accordion header here
   });
 
@@ -164,7 +165,7 @@ describe('WorldClock mobile Config view (isPortrait)', () => {
 
     expect(screen.queryByTestId('mobile-config-title')).toBeNull();
     expect(screen.getByTestId('manage-locations-section-toggle')).toBeTruthy();
-    expect(screen.queryByRole('listitem')).toBeNull(); // collapsed by default, behind the accordion
+    expect(screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'))).toHaveLength(0); // collapsed by default, behind the accordion
   });
 
 });
@@ -1201,4 +1202,42 @@ describe('WorldClock sweep hand', () => {
 
     expect(screen.getByTestId('sweep-hand').getAttribute('transform')).toBe(handBefore);
   });
+});
+
+it.each([false, true])('provides the legend setting in config (portrait=%s)', async isPortrait => {
+  const onShowLegendChange = vi.fn();
+  const onDisplaySettingsChange = vi.fn();
+  renderClockWithPanel('edit', vi.fn(), { isPortrait, onShowLegendChange, onDisplaySettingsChange });
+  const group = screen.getByRole('group', { name: 'Clock display' });
+  expect(group.contains(screen.getByLabelText('Time format'))).toBe(true);
+  expect(group.contains(screen.getByLabelText('City labels'))).toBe(true);
+  const toggle = screen.getByRole('checkbox', { name: 'Show legend' });
+  expect(group.contains(toggle)).toBe(true);
+  expect((toggle as HTMLInputElement).checked).toBe(true);
+  await userEvent.click(toggle);
+  expect(onShowLegendChange).toHaveBeenCalledWith(false);
+});
+
+it.each([true, false])('keeps the legend in the shared idle cycle (setting=%s)', showLegend => {
+  vi.useFakeTimers();
+  function IdleClock() {
+    const isIdle = useIsIdle();
+    return <WorldClock now={NOW} home={HOME} rings={[SF]} meetings={[]} mode="view"
+      onSetMode={vi.fn()} isMenuExpanded={false} onMenuExpandedChange={vi.fn()} onShare={vi.fn()}
+      onRemoveLocation={vi.fn()} onReorder={vi.fn()} onUpdateLocation={vi.fn()} onSetHome={vi.fn()}
+      isIdle={isIdle} showLegend={showLegend} />;
+  }
+  const { container } = render(<IdleClock />);
+  const stage = container.querySelector('section');
+  const legend = screen.queryByTestId('legend-chrome');
+  expect(Boolean(legend)).toBe(showLegend);
+  expect(stage?.hasAttribute('data-chrome-hidden')).toBe(false);
+  act(() => vi.advanceTimersByTime(DEFAULT_IDLE_TIMEOUT_MS));
+  expect(stage?.hasAttribute('data-chrome-hidden')).toBe(true);
+  expect(screen.queryByTestId('legend-chrome')).toBe(legend);
+  act(() => window.dispatchEvent(new Event('pointermove')));
+  expect(stage?.hasAttribute('data-chrome-hidden')).toBe(false);
+  expect(screen.queryByTestId('legend-chrome')).toBe(legend);
+  cleanup();
+  vi.useRealTimers();
 });

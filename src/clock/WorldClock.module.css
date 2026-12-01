@@ -24,6 +24,7 @@
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  --chrome-fade-duration: 0.8s;
   /* single source of truth for how far below the eyebrow/headline block
      .headerExtra sits, so the landscape and portrait values can't drift out
      of sync with each other the way two independent magic numbers could */
@@ -35,7 +36,7 @@
   position: absolute;
   top: 38px;
   left: 44px;
-  transition: opacity 0.8s ease;
+  transition: opacity var(--chrome-fade-duration) ease;
 }
 
 /* sits under the eyebrow/headline block; hidden on narrow windows where it
@@ -44,7 +45,7 @@
   position: absolute;
   top: var(--header-extra-top);
   left: var(--header-extra-left);
-  transition: opacity 0.8s ease;
+  transition: opacity var(--chrome-fade-duration) ease;
 }
 
 @media (max-width: 640px) {
@@ -53,8 +54,9 @@
   }
 }
 
+.legendChrome,
 .controlClusterWrap {
-  transition: opacity 0.8s ease;
+  transition: opacity var(--chrome-fade-duration) ease;
 }
 
 /* invisible click/tap-capture layer covering the whole stage while the
@@ -86,6 +88,7 @@
    line, and ControlCluster after a stretch of no activity — the clock face
    itself stays fully visible. Only ever set while mode === 'view' (see
    WorldClock.tsx), so this never hides chrome out from under an open panel. */
+.stage[data-chrome-hidden] .legendChrome,
 .stage[data-chrome-hidden] .context,
 .stage[data-chrome-hidden] .headerExtra,
 .stage[data-chrome-hidden] .statusRow,
@@ -221,7 +224,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  transition: opacity 0.8s ease;
+  transition: opacity var(--chrome-fade-duration) ease;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -288,7 +291,7 @@
   font-weight: 500;
   letter-spacing: 0.3px;
   color: var(--color-text-faint);
-  transition: opacity 0.8s ease;
+  transition: opacity var(--chrome-fade-duration) ease;
 }
 
 /* dimmer than the links themselves so it reads as punctuation, not a third item */
@@ -486,3 +489,49 @@
 }
 
 .holidayStar { opacity: 0.22; }
+
+/* Reserve a footer band so the legend cannot cover the clock on short screens. */
+.stage[data-legend] {
+  box-sizing: border-box;
+  padding-bottom: 80px;
+}
+
+.stage[data-legend] .clockContainer {
+  width: calc(min(86vmin, 700px, calc(100dvh - 240px)) / var(--clock-extent));
+}
+
+.stage[data-legend] .statusRow {
+  bottom: 76px;
+}
+
+.legendSetting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.legendSetting input {
+  accent-color: var(--color-accent);
+}
+
+@media (orientation: portrait) {
+  .stage[data-legend] .clockContainer {
+    width: calc(min(165vw, 760px, calc(100dvh - 260px)) / var(--clock-extent));
+  }
+}
+
+@media (max-width: 700px) {
+  .stage[data-legend] .statusRow {
+    bottom: 94px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    --chrome-fade-duration: 0s;
+  }
+}

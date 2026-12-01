@@ -101,6 +101,10 @@ export function useClockConfig() {
     persistConfig(config);
   }, [config]);
 
+  const setShowLegend = useCallback((showLegend: boolean) => {
+    setConfig(prev => ({ ...prev, showLegend }));
+  }, []);
+
   const setHome = useCallback((home: Location) => {
     setConfig((prev) => setHomeOp(prev, home));
   }, []);
@@ -133,5 +137,5 @@ export function useClockConfig() {
     setConfig(prev => ({ ...prev, ...patch }));
   }, []);
 
-  return { config, updateDisplaySettings, setHome, addLocation, removeLocation, updateLocation, addMeeting, removeMeeting, reorder };
+  return { config, setShowLegend, updateDisplaySettings, setHome, addLocation, removeLocation, updateLocation, addMeeting, removeMeeting, reorder };
 }
