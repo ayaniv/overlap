@@ -4,8 +4,8 @@ export const DEFAULT_IDLE_TIMEOUT_MS = 8000;
 
 // pointermove covers both mouse movement and hover; pointerdown covers clicks
 // and taps; touchstart is kept alongside pointerdown for older/non-unified
-// touch handling; keydown covers keystrokes
-const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'touchstart'] as const;
+// touch handling; keydown and focusin cover keyboard interaction
+const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'focusin'] as const;
 
 // drives an ambient "wall display" mode: after `timeoutMs` of no user activity,
 // the caller can fade out interactive chrome so the clock reads as a clean

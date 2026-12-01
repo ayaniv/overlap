@@ -96,7 +96,7 @@ it('removes the home working arc on an Israeli closed holiday', () => {
 it.each(['2026-12-01T19:06:00Z', '2026-12-24T19:06:00Z'])('keeps the three legend entries stable at %s', instant => {
   face(instant);
   const legend = screen.getByRole('list', { name: 'Clock legend' });
-  expect([...legend.children].map(entry => entry.textContent)).toEqual(['Working hours', 'Within an hour', 'Off hours']);
+  expect([...legend.children].map(entry => entry.textContent)).toEqual(['Working hours', '1-hour stretch', 'Off hours']);
 });
 
 it('hides the legend when the saved setting is off', () => {

@@ -119,3 +119,12 @@ describe('useIsIdle', () => {
     expect(removedEvents).toEqual(expect.arrayContaining(registeredEvents));
   });
 });
+
+it('restores controls on keyboard focus', () => {
+  vi.useFakeTimers();
+  const { result } = renderHook(() => useIsIdle(1000));
+  act(() => vi.advanceTimersByTime(1000));
+  expect(result.current).toBe(true);
+  act(() => window.dispatchEvent(new Event('focusin')));
+  expect(result.current).toBe(false);
+});

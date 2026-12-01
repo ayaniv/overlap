@@ -13,7 +13,7 @@ it.each(['neo', 'original'] as const)('uses %s strokes and keeps all three expla
   const { container } = render(<ClockLegend color="#FB7185" />);
   const theme = CLOCK_THEMES[name];
   expect(screen.getByRole('list', { name: 'Clock legend' }).children).toHaveLength(3);
-  for (const text of ['Working hours', 'Within an hour', 'Off hours']) expect(screen.getByText(text)).toBeTruthy();
+  for (const text of ['Working hours', '1-hour stretch', 'Off hours']) expect(screen.getByText(text)).toBeTruthy();
   const lines = container.querySelectorAll('line');
   expect(lines[0].getAttribute('stroke')).toBe(theme.ringColor ?? '#FB7185');
   expect(lines[0].getAttribute('stroke-width')).toBe(String(theme.ringWidth));

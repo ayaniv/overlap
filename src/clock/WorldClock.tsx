@@ -887,7 +887,7 @@ export function WorldClock({
         )}
       </div>
 
-      {showLegend && <ClockLegend color={home.color} />}
+      {showLegend && <div className={styles.legendChrome} data-testid="legend-chrome"><ClockLegend color={home.color} /></div>}
 
       <p className={visuallyHiddenStyles.srOnly} role="status">
         {home.label} local time {homeTime.label}, {homeDateLabel}. {statusText}. {summary}.

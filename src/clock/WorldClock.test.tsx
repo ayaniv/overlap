@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { useIsIdle, DEFAULT_IDLE_TIMEOUT_MS } from '../hooks/useIsIdle';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyticsProvider } from '../analytics/AnalyticsProvider';
@@ -1210,4 +1211,28 @@ it.each([false, true])('provides the legend setting in config (portrait=%s)', as
   expect((toggle as HTMLInputElement).checked).toBe(true);
   await userEvent.click(toggle);
   expect(onShowLegendChange).toHaveBeenCalledWith(false);
+});
+
+it.each([true, false])('keeps the legend in the shared idle cycle (setting=%s)', showLegend => {
+  vi.useFakeTimers();
+  function IdleClock() {
+    const isIdle = useIsIdle();
+    return <WorldClock now={NOW} home={HOME} rings={[SF]} meetings={[]} mode="view"
+      onSetMode={vi.fn()} isMenuExpanded={false} onMenuExpandedChange={vi.fn()} onShare={vi.fn()}
+      onRemoveLocation={vi.fn()} onReorder={vi.fn()} onUpdateLocation={vi.fn()} onSetHome={vi.fn()}
+      isIdle={isIdle} showLegend={showLegend} />;
+  }
+  const { container } = render(<IdleClock />);
+  const stage = container.querySelector('section');
+  const legend = screen.queryByTestId('legend-chrome');
+  expect(Boolean(legend)).toBe(showLegend);
+  expect(stage?.hasAttribute('data-chrome-hidden')).toBe(false);
+  act(() => vi.advanceTimersByTime(DEFAULT_IDLE_TIMEOUT_MS));
+  expect(stage?.hasAttribute('data-chrome-hidden')).toBe(true);
+  expect(screen.queryByTestId('legend-chrome')).toBe(legend);
+  act(() => window.dispatchEvent(new Event('pointermove')));
+  expect(stage?.hasAttribute('data-chrome-hidden')).toBe(false);
+  expect(screen.queryByTestId('legend-chrome')).toBe(legend);
+  cleanup();
+  vi.useRealTimers();
 });
