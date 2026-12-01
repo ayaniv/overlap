@@ -1,3 +1,4 @@
+import { isWeekend } from './workingDays';
 import { ClockLegend } from './ClockLegend';
 import { DisplaySettingsPanel } from './DisplaySettingsPanel';
 import type { DisplaySettings } from './types';
@@ -299,7 +300,7 @@ export function WorldClock({
         const labelRadius = radius + (neo ? NEO_LABEL_OFFSET : LABEL_RADIUS_OFFSET);
         const time = getCityTime(effectiveNow, location.timezoneId, timeFormat);
         const holidays = getHolidays(effectiveNow, location);
-        const closed = holidays.some(h => h.closed);
+        const closed = isWeekend(effectiveNow, location) || holidays.some(h => h.closed);
         const inHours = !closed && isWithinWorkingHours(time.frac, location.workStart, location.workEnd);
         const dotPosition = neo ? neoPoint(labelRadius, 0) : pointOnCircle(labelRadius, 0);
         const fitStatus = closed ? 'out' : isFindResultActive ? findResultStatusById?.[location.id] : undefined;
@@ -474,7 +475,7 @@ export function WorldClock({
   const statusColor = statusAvailableCount === 0 ? CLOCK_THEME.statusNone : statusAvailableCount >= STATUS_GOOD_THRESHOLD ? CLOCK_THEME.statusGood : CLOCK_THEME.statusPartial;
   const statusGlow = statusAvailableCount === 0 ? 'transparent' : hexToRgba(statusColor, 0.7);
 
-  const summary = ringViews.map((ring) => `${ring.location.label} ${ring.time.label}${ring.holidays.length ? (ring.closed ? ', closed for ' : ', ') : ''}${ring.holidays.map(h => `${h.name}${h.detail ? `, ${h.detail}` : ''}`).join('; ')}${ring.inHours ? ', in working hours' : ''}`).join('. ');
+  const summary = ringViews.map((ring) => `${ring.location.label} ${ring.time.label}${ring.holidays.length ? (ring.holidays.some(h => h.closed) ? ', closed for ' : ', ') : ''}${ring.holidays.map(h => `${h.name}${h.detail ? `, ${h.detail}` : ''}`).join('; ')}${ring.inHours ? ', in working hours' : ring.closed ? ', off hours' : ''}`).join('. ');
 
   return (
     <section

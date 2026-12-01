@@ -312,7 +312,7 @@ it('moves the home work window beyond a closed day', () => {
   const home = { id: 'us', label: 'Boston', timezoneId: 'America/New_York', color: '#ffffff', workStart: 9, workEnd: 18 };
   const now = new Date('2026-12-25T14:00:00Z');
   const result = findBestMeetingOffset(now, home, []);
-  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe('2026-12-26T14:00:00.000Z');
+  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe('2026-12-28T14:00:00.000Z');
   expect(result.cityResults[0].status).toBe('in-hours');
 });
 
@@ -320,5 +320,37 @@ it('starts at opening time after skipping a holiday from midday', () => {
   const home = { id: 'us', label: 'Boston', timezoneId: 'America/New_York', color: '#ffffff', workStart: 9, workEnd: 18 };
   const now = new Date('2026-12-25T17:00:00Z');
   const result = findBestMeetingOffset(now, home, []);
-  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe('2026-12-26T14:00:00.000Z');
+  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe('2026-12-28T14:00:00.000Z');
+});
+
+it.each([
+  ['Asia/Jerusalem', '2026-12-18T12:00:00Z', '2026-12-20T07:00:00.000Z'],
+  ['America/New_York', '2026-12-19T15:00:00Z', '2026-12-21T14:00:00.000Z'],
+  ['Asia/Kathmandu', '2026-12-20T12:00:00Z', '2026-12-21T03:15:00.000Z'],
+])('skips the local weekend in %s', (timezoneId, instant, expected) => {
+  const home = makeLocation({ timezoneId });
+  const now = new Date(instant);
+  const result = findBestMeetingOffset(now, home, []);
+  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe(expected);
+  expect(result.perfectCount).toBe(1);
+});
+it('does not stretch a Sunday US office into the Israel workday', () => {
+  const now = new Date('2026-12-20T13:30:00Z');
+  const home = makeLocation({ id: 'il', timezoneId: 'Asia/Jerusalem' });
+  const us = makeLocation({ id: 'us', timezoneId: 'America/New_York' });
+  // Home is within hours; the US clock is within the one-hour buffer, but on Sunday.
+  const result = findBestMeetingOffset(now, home, [us]);
+  const candidate = new Date(now.getTime() + result.offsetMs);
+  expect(candidate.toISOString()).toBe('2026-12-21T14:00:00.000Z');
+  expect(result.fitCount).toBe(2);
+});
+it('does not snap a stretched fit across a fractional-offset weekend boundary', () => {
+  const now = new Date('2026-12-18T18:10:00Z');
+  const home = makeLocation({ id: 'home', workStart: 18.25, workEnd: 20 });
+  const ring = makeLocation({ id: 'np', timezoneId: 'Asia/Kathmandu', workStart: 23, workEnd: 24 });
+  const result = findBestMeetingOffset(now, home, [ring]);
+  // Nepal becomes Saturday at 18:15 UTC; the last five open minutes cannot snap forward.
+  expect(result.offsetMs).toBe(0);
+  expect(result.cityResults.find(city => city.id === 'np')?.status).toBe('in-hours');
+  expect(result.fitCount).toBe(2);
 });

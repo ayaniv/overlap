@@ -1,4 +1,4 @@
-import { getHolidays, locationCountry } from './holidays';
+import { isClosedDay } from './workingDays';
 import { getCityTime, isWithinWorkingHours } from './cityTime';
 import { MS_PER_HOUR } from './geometry';
 import type { Location } from './types';
@@ -26,16 +26,16 @@ export function getNextWorkingWindow(now: Date, location: Location): CityWindow 
   throw new Error('overlap: no open working day within eight days');
 }
 
-// US and Israel use whole-hour UTC offsets. Splitting at each UTC hour also
-// splits at their local midnight, including a daylight-saving transition.
+// Current timezone offsets are multiples of 15 minutes. Split at those
+// boundaries so a stretched window cannot cross a closed local midnight.
 function openWindowParts(now: Date, window: CityWindow, location: Location): CityWindow[] {
-  if (!locationCountry(location)) return [window];
   const start = now.getTime() + window.startOffsetHours * MS_PER_HOUR;
   const end = now.getTime() + window.endOffsetHours * MS_PER_HOUR;
   const parts: CityWindow[] = [];
+  const step = MS_PER_HOUR / 4;
   for (let cursor = start; cursor < end;) {
-    const next = Math.min(end, (Math.floor(cursor / MS_PER_HOUR) + 1) * MS_PER_HOUR);
-    if (!getHolidays(new Date(cursor), location).some(h => h.closed)) {
+    const next = Math.min(end, (Math.floor(cursor / step) + 1) * step);
+    if (!isClosedDay(new Date(cursor), location)) {
       const left = (cursor - now.getTime()) / MS_PER_HOUR;
       const right = (next - now.getTime()) / MS_PER_HOUR;
       const previous = parts.at(-1);
@@ -47,29 +47,15 @@ function openWindowParts(now: Date, window: CityWindow, location: Location): Cit
   return parts;
 }
 
-const CYCLE_HOURS = 24;
-
-// like getNextWorkingWindow, but one full day-cycle later — used when bounding
-// the search to home's window (see findBestMeetingOffset): home's own next
-// occurrence can be up to ~36h away, so a ring's *immediate* next occurrence
-// might land on the wrong day relative to home's, while the ring's following
-// one is actually the one that overlaps. Doesn't just add CYCLE_HOURS to
-// getNextWorkingWindow's result, because that result clamps a currently-in-hours
-// occurrence's start to 0 (can't schedule in the past) — shifting the
-// clamped value would land the next cycle up to `frac - workStart` hours too
-// late. Recomputing the true (possibly negative) start before adding
-// CYCLE_HOURS keeps the cycle boundary exact.
+// Start after the next window ends so weekends and holidays are skipped.
 function getFollowingWorkingWindow(now: Date, location: Location): CityWindow {
-  const { frac } = getCityTime(now, location.timezoneId);
-  const { workStart, workEnd } = location;
-  if (isWithinWorkingHours(frac, workStart, workEnd)) {
-    return { id: location.id, startOffsetHours: workStart - frac + CYCLE_HOURS, endOffsetHours: workEnd - frac + CYCLE_HOURS };
-  }
-  const hoursUntilStart = (((workStart - frac) % 24) + 24) % 24;
+  const next = getNextWorkingWindow(now, location);
+  const offset = next.endOffsetHours;
+  const following = getNextWorkingWindow(new Date(now.getTime() + offset * MS_PER_HOUR), location);
   return {
     id: location.id,
-    startOffsetHours: hoursUntilStart + CYCLE_HOURS,
-    endOffsetHours: hoursUntilStart + CYCLE_HOURS + (workEnd - workStart),
+    startOffsetHours: offset + following.startOffsetHours,
+    endOffsetHours: offset + following.endOffsetHours,
   };
 }
 
@@ -150,7 +136,7 @@ function snapForwardToQuarterHour(now: Date, window: { startOffsetHours: number;
 
 function classifyCity(now: Date, offsetMs: number, location: Location): CityFitStatus {
   const candidate = new Date(now.getTime() + offsetMs);
-  if (getHolidays(candidate, location).some(h => h.closed)) return 'out';
+  if (isClosedDay(candidate, location)) return 'out';
   const { frac } = getCityTime(candidate, location.timezoneId);
   const { workStart, workEnd } = location;
   if (isWithinWorkingHours(frac, workStart, workEnd)) return 'in-hours';
@@ -189,11 +175,8 @@ const hasPositiveWidth = (window: CityWindow) => window.startOffsetHours < windo
 function sweepWithinHomeBound(now: Date, homeWindow: CityWindow, includedRings: Location[], cityCount: number, home: Location) {
   const homeBound = widenWindow(homeWindow, STRETCH_HOURS);
 
-  // a ring's own next occurrence and the one following it (its next day's
-  // cycle) are both checked against homeBound — home's window can be nearly
-  // 36h away, so the ring's *immediate* next occurrence may fall on the
-  // wrong day relative to home's, while its following one is the one that
-  // actually overlaps.
+  // Check the next two open workdays relative to home's window. Weekend and
+  // holiday gaps can put that window several calendar days ahead.
   const ringCandidateWindows = (widenHours: number) =>
     includedRings.flatMap((ring) => {
       const referenceOffset = Math.max(0, homeWindow.startOffsetHours - 24);
@@ -207,7 +190,7 @@ function sweepWithinHomeBound(now: Date, homeWindow: CityWindow, includedRings: 
         .flatMap(window => openWindowParts(now, window, home))
         .sort((a, b) => a.startOffsetHours - b.startOffsetHours)
         .reduce<CityWindow[]>((windows, window) => {
-          // Skipping a holiday can make the next and following windows coincide.
+          // Widened workdays can overlap; count each city only once.
           const previous = windows.at(-1);
           if (previous && previous.endOffsetHours >= window.startOffsetHours) {
             previous.endOffsetHours = Math.max(previous.endOffsetHours, window.endOffsetHours);
@@ -228,24 +211,9 @@ export function findBestMeetingOffset(now: Date, home: Location, includedRings: 
   const cities = [home, ...includedRings];
   const { frac: homeFrac } = getCityTime(now, home.timezoneId);
 
-  // While home is mid-workday, getNextWorkingWindow clamps its start to 0
-  // (can't schedule in the past), so home's window is only the sliver left
-  // until workEnd — as little as a minute at 17:59. Bounding the search to
-  // that sliver alone declared every ring outside it permanently 'out', which
-  // is what left Sydney's checkbox disabled with only Tel Aviv (home)
-  // selected: at 17:00 in Tel Aviv the bound was 17:00-18:00, which Sydney's
-  // 09:00-18:00 can't reach, even though Sydney 16:00-18:00 lines up exactly
-  // with Tel Aviv 09:00-11:00 the next morning. So home's following
-  // occurrence — its next *full* workday — is searched as a second bound
-  // whenever the first one is a truncated sliver. Rings were already given
-  // two occurrences for the mirror-image reason; this makes home symmetric.
-  // Only added when home is currently in-hours: when it isn't,
-  // getNextWorkingWindow already returns a full, untruncated window, and
-  // adding another cycle would just push results a needless day out.
-  //
-  // Ring coverage still holds: a following home bound (widened) can only
-  // reach ~34h out, and the ring occurrences above already span 0-57h.
-  const homeOccurrences = isWithinWorkingHours(homeFrac, home.workStart, home.workEnd)
+  // A partial workday may not overlap another city. Also search home's next
+  // full working day, but prefer today when both windows fit the same cities.
+  const homeOccurrences = !isClosedDay(now, home) && isWithinWorkingHours(homeFrac, home.workStart, home.workEnd)
     ? [getNextWorkingWindow(now, home), getFollowingWorkingWindow(now, home)]
     : [getNextWorkingWindow(now, home)];
 

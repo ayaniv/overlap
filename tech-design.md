@@ -432,3 +432,10 @@ Clock display settings select full city names or short codes, and 24-hour or 12-
 The clock legend sits at the bottom left and uses each theme's ring strokes. Off hours covers both ordinary off hours and holiday closure with one dim line sample. Its three entries stay visible on ordinary days and holidays so the layout does not change at a holiday boundary. The optional `showLegend` configuration field defaults to true for old data; the desktop and mobile Clock display panels group it with Time format and City labels. It uses the existing local storage and share-link persistence. With the legend visible, the clock reserves footer space and fits large circle layouts within that space.
 
 The legend shares the controls' eight-second idle timer and 0.8-second opacity fade. Pointer, touch, keyboard, and focus activity restore them together. Reduced motion disables the fade for all control chrome. Idle hiding keeps the legend mounted and reserves its space; Show legend off removes it entirely.
+
+
+## Local working days
+
+A location closes for its local weekend as well as for a closed holiday. Israel uses Friday and Saturday; all other countries use Saturday and Sunday. `workingDays.ts` keeps the country overrides in a small table and reuses the holiday country lookup, including old configurations without a country code.
+
+Weekend closure uses the location's local calendar date and the scrubbed instant. Closed rings have no working arc or glow, use hollow dots, and never count as available or stretched. Find overlap skips closed dates, including when it searches the following workday. Window splitting uses quarter-hour UTC boundaries to include midnight in fractional-offset timezones. The centre still names holidays only; the legend is unchanged.
