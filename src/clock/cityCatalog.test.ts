@@ -76,7 +76,7 @@ describe('loadCityCatalog (real city-timezones dataset)', () => {
 });
 
 describe('createCityCatalogLoader', () => {
-  const rawCities = [{ city: 'Boston', province: 'Massachusetts', country: 'United States of America', pop: 5, timezone: 'America/New_York' }];
+  const rawCities = [{ city: 'Boston', province: 'Massachusetts', country: 'United States of America', iso2: 'US', pop: 5, timezone: 'America/New_York' }];
 
   it('does not call the importer until the loader is invoked, and only once for repeated calls', async () => {
     const importer = vi.fn().mockResolvedValue({ cityMapping: rawCities });
@@ -88,7 +88,7 @@ describe('createCityCatalogLoader', () => {
 
     expect(importer).toHaveBeenCalledTimes(1);
     expect(first).toEqual([
-      { label: 'Boston', timezoneId: 'America/New_York', country: 'United States of America', region: 'Massachusetts', population: 5 },
+      { label: 'Boston', timezoneId: 'America/New_York', country: 'United States of America', countryCode: 'US', region: 'Massachusetts', population: 5 },
     ]);
   });
 

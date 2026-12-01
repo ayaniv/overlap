@@ -6,10 +6,7 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 // two-phase demo, both eased in-and-out so velocity is continuous at the
 // reversal point (like a pendulum pausing at its apex, not a hard stop-and-
-// restart) — the earlier 3-segment version had a velocity discontinuity at
-// the phase 2/3 boundary that read as "fragmented". Hand position is always
-// computed via pointOnCircle at a constant radius, so it already traces the
-// clock's circle exactly; this only smooths its speed along that arc.
+// restart). ScrubHint maps this angle to the selected ring shape.
 const ANGLE_START_DEG = 0; // current real position ("now") — not a fixed clock-face spot
 const ANGLE_PEAK_DEG = 75; // +5h forward from the start
 export const ANGLE_REST_DEG = 45; // 2h back from the peak; ScrubHint imports this for its tooltip anchor

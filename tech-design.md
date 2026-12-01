@@ -414,3 +414,15 @@ opens the hosted policy.
 | `VITE_POSTHOG_HOST` is set to a self-hosted origin the manifest's `https://*.i.posthog.com/*` doesn't cover | Capture fails, `console.error` fires — observable, not silent; documented in the README section |
 | Popup sizing drifts from portrait and silently swaps in the desktop `ConfigPanel` | `popup.css` pins 380×600; the tests pin `matchMedia` to portrait and assert the mobile surface |
 | Users expect their web-app cities in the popup | Stated non-goal above; Open in Overlap covers the outward direction, and active-tab seeding is the named follow-up |
+
+## Neo rings and holidays (December 2026)
+
+The Neo theme uses uniformly scaled copies of `NEO_MARK_OUTLINE` for up to seven total locations, including home. Home uses scale 18; the minute orbit uses scale 45.4. Eight or more locations use the existing circles. Time and scrubbing keep the existing angle mapping. The orbit uses cumulative path length for a constant speed and constant trail length. The original theme keeps circles and plain holiday names and closures.
+
+`holidayTable.ts` contains selected US and Israel dates for 2026–2028. `date-holidays` is a development dependency only. `scripts/holidayDates.mjs` produces candidate dates with explicit naming, duration, and observed-day policies. Tests compare those candidates with the table and check the fixed Hebrew dates with `Intl`. A coverage test fails when less than twelve months remain. Extend the table before the end of 2027.
+
+US federal holidays close offices on the observed weekday only. Christmas Eve, New Year's Eve, and the day after Thanksgiving are festive, without closure. Israel closures are Rosh Hashanah (two days), Yom Kippur, the first day of Sukkot, Simchat Torah, the first and seventh days of Passover, Shavuot, and Yom Ha'atzmaut. Hanukkah, Purim, and intermediate Passover and Sukkot days are festive. Yom HaShoah and Yom HaZikaron show names without sparkles. The library supplies the moved Israeli national dates.
+
+Each location uses its saved country code and timezone. Old saved locations use a US/Israel timezone fallback. An explicit other country code takes precedence. Jewish names start at 18:00 on the preceding evening; this is a fixed display rule, not a sunset or candle-lighting calculation. Closure covers whole local days. Hanukkah nights change at 18:00 and light the rightmost candles, with the shamash on the left. Closed locations cannot be stretched, and the overlap search removes closed intervals.
+
+Dates were checked with [Hebcal's Israel calendar](https://www.hebcal.com/holidays/2026?i=on) and the [OPM federal holiday calendar](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/). The date-holidays code is ISC; its holiday data is CC BY-SA 4.0. See [the upstream license and attributions](https://github.com/commenthol/date-holidays/blob/master/LICENSE). The repository owner must confirm the distribution treatment of the curated date table before release.

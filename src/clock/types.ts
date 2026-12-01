@@ -2,6 +2,7 @@ export type Location = {
   id: string;
   label: string;
   timezoneId: string;
+  countryCode?: string;
   color: string;
   workStart: number;
   workEnd: number;

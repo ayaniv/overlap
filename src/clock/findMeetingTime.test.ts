@@ -298,3 +298,27 @@ describe('findBestMeetingOffset', () => {
     expect(result.cityResults.find((city) => city.id === 'home')?.status).not.toBe('out');
   });
 });
+
+it('does not count a closed US office as in hours or stretched', () => {
+  const home = { id: 'il', label: 'Tel Aviv', timezoneId: 'Asia/Jerusalem', color: '#ffffff', workStart: 9, workEnd: 18 };
+  const boston = { ...home, id: 'us', label: 'Boston', timezoneId: 'America/New_York' };
+  const now = new Date('2026-12-25T14:00:00Z');
+  const result = findBestMeetingOffset(now, home, [boston]);
+  const candidate = new Date(now.getTime() + result.offsetMs);
+  if (candidate < new Date('2026-12-26T05:00:00Z')) expect(result.cityResults.find(c => c.id === 'us')?.status).toBe('out');
+});
+
+it('moves the home work window beyond a closed day', () => {
+  const home = { id: 'us', label: 'Boston', timezoneId: 'America/New_York', color: '#ffffff', workStart: 9, workEnd: 18 };
+  const now = new Date('2026-12-25T14:00:00Z');
+  const result = findBestMeetingOffset(now, home, []);
+  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe('2026-12-26T14:00:00.000Z');
+  expect(result.cityResults[0].status).toBe('in-hours');
+});
+
+it('starts at opening time after skipping a holiday from midday', () => {
+  const home = { id: 'us', label: 'Boston', timezoneId: 'America/New_York', color: '#ffffff', workStart: 9, workEnd: 18 };
+  const now = new Date('2026-12-25T17:00:00Z');
+  const result = findBestMeetingOffset(now, home, []);
+  expect(new Date(now.getTime() + result.offsetMs).toISOString()).toBe('2026-12-26T14:00:00.000Z');
+});

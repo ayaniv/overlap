@@ -1,3 +1,5 @@
+import { CLOCK_THEME } from '../theme';
+import { usesNeoRings, neoPoint, neoRingScale } from './neoRing';
 // src/clock/ScrubHint.tsx
 import { DEGREES_PER_HOUR, MS_PER_HOUR, pointOnCircle, ringRadius } from './geometry';
 import { ANGLE_REST_DEG } from './useScrubHintDemo';
@@ -38,9 +40,11 @@ function handRadius(totalRings: number): number {
 // ScrubHint.module.css — also overridden for portrait/mobile there).
 export function ScrubHint({ offsetMs, totalRings, onDismiss, isDismissing = false }: ScrubHintProps) {
   const angleDeg = (offsetMs / MS_PER_HOUR) * DEGREES_PER_HOUR;
-  const radius = handRadius(totalRings);
-  const handPoint = pointOnCircle(radius, angleDeg);
-  const tooltipPoint = pointOnCircle(radius, TOOLTIP_ANCHOR_DEG);
+  const neo = usesNeoRings(CLOCK_THEME.ringShape, totalRings);
+  const radius = neo ? (neoRingScale(Math.min(2, totalRings - 1), totalRings) + neoRingScale(Math.min(3, totalRings - 1), totalRings)) / 2 : handRadius(totalRings);
+  const point = neo ? neoPoint : pointOnCircle;
+  const handPoint = point(radius, angleDeg);
+  const tooltipPoint = point(radius, TOOLTIP_ANCHOR_DEG);
 
   return (
     <div className={styles.overlay} data-testid="scrub-hint-overlay" data-dismissing={isDismissing || undefined}>

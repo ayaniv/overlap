@@ -50,3 +50,9 @@ describe('shareCodec', () => {
     expect(decodeConfig('')).toBeNull();
   });
 });
+
+it('keeps optional country codes without changing old links', () => {
+  const withCountry = { ...SAMPLE_CONFIG, home: { ...SAMPLE_CONFIG.home, countryCode: 'IL' } };
+  expect(decodeConfig(encodeConfig(withCountry))).toEqual(withCountry);
+  expect(decodeConfig(encodeConfig(SAMPLE_CONFIG))).toEqual(SAMPLE_CONFIG);
+});
