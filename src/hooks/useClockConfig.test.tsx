@@ -131,3 +131,21 @@ it('rejects a non-boolean legend preference from saved configuration', () => {
   expect(parseStoredConfig(JSON.stringify({ ...SAMPLE_CONFIG, showLegend: 'false' }))).toBeNull();
   expect(error).toHaveBeenCalled();
 });
+
+it('persists display choices and includes them in shared links', async () => {
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
+  const wrapper = ({ children }: { children: React.ReactNode }) => <AnalyticsProvider service={createMockAnalyticsService()}>{children}</AnalyticsProvider>;
+  const first = renderHook(() => useClockConfig(), { wrapper });
+  act(() => first.result.current.setShowLegend(false));
+  act(() => first.result.current.updateDisplaySettings({ timeFormat: '12h', cityLabels: 'short' }));
+  const expected = { timeFormat: '12h', cityLabels: 'short', showLegend: false };
+  await waitFor(() => expect(parseStoredConfig(window.localStorage.getItem('overlap:config:v1'))).toMatchObject(expected));
+  expect(parseHashConfig(window.location.hash)).toMatchObject(expected);
+  first.unmount();
+  window.history.replaceState(null, '', '/');
+  const second = renderHook(() => useClockConfig(), { wrapper });
+  expect(second.result.current.config).toMatchObject(expected);
+  second.unmount();
+  window.localStorage.clear();
+});

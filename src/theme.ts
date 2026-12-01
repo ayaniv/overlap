@@ -1,3 +1,4 @@
+import type { DisplaySettings } from './clock/types';
 // Build-time theme. VITE_THEME=neo builds the Neo-branded clock for its own
 // deployment; any other value, or none, builds the original Overlap clock.
 // CSS colors live in src/index.css; this object holds what CSS cannot reach:
@@ -5,6 +6,7 @@
 export type ThemeName = 'original' | 'neo';
 
 export type ClockTheme = {
+  displayDefaults: DisplaySettings;
   ringShape: 'circle' | 'neo';
   inHoursDot: string;
   outOfHoursDot: string;
@@ -56,6 +58,7 @@ const neoBlue = (alpha: number) => `rgba(0, 172, 223, ${alpha})`;
 
 export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
   original: {
+    displayDefaults: { timeFormat: '24h', cityLabels: 'full' },
     ringShape: 'circle',
     inHoursDot: '#FFFFFF',
     outOfHoursDot: '#5E626B',
@@ -93,6 +96,7 @@ export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
   },
   // every element is the Neo logo blue; opacity sets how strongly it reads
   neo: {
+    displayDefaults: { timeFormat: '12h', cityLabels: 'short' },
     ringShape: 'neo',
     inHoursDot: NEO_BLUE,
     outOfHoursDot: neoBlue(0.35),

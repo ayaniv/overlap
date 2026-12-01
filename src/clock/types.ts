@@ -18,8 +18,15 @@ export type Meeting = {
   googleEventId?: string;
 };
 
+export type DisplaySettings = {
+  timeFormat: '12h' | '24h';
+  cityLabels: 'short' | 'full';
+};
+
 export type ClockConfig = {
   showLegend?: boolean;
+  timeFormat?: DisplaySettings['timeFormat'];
+  cityLabels?: DisplaySettings['cityLabels'];
   home: Location;
   rings: Location[];
   meetings: Meeting[];

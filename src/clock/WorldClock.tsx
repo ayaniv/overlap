@@ -1,4 +1,6 @@
 import { ClockLegend } from './ClockLegend';
+import { DisplaySettingsPanel } from './DisplaySettingsPanel';
+import type { DisplaySettings } from './types';
 import { cityCode } from './cityCode';
 import { usesNeoRings, neoRingScale, neoPoint, neoArc, neoTransform, neoLabelLayout, neoOrbitPath, NEO_LABEL_OFFSET, NEO_ORBIT_SCALE } from './neoRing';
 import { getHolidays, holidayLines, festiveAccent, holidayState } from './holidays';
@@ -86,6 +88,9 @@ const SCRUB_RANGE_MS = 24 * MS_PER_HOUR;
 export type WorldClockProps = {
   showLegend?: boolean;
   onShowLegendChange?: (show: boolean) => void;
+  timeFormat?: DisplaySettings['timeFormat'];
+  cityLabels?: DisplaySettings['cityLabels'];
+  onDisplaySettingsChange?: (patch: Partial<DisplaySettings>) => void;
   now: Date;
   home: Location;
   rings: Location[];
@@ -175,6 +180,9 @@ export type WorldClockProps = {
 export function WorldClock({
   showLegend = true,
   onShowLegendChange,
+  timeFormat = CLOCK_THEME.displayDefaults.timeFormat,
+  cityLabels = CLOCK_THEME.displayDefaults.cityLabels,
+  onDisplaySettingsChange,
   now,
   home,
   rings,
@@ -255,6 +263,7 @@ export function WorldClock({
     [rings, home],
   );
   const totalRings = orderedLocations.length;
+  const shortLabels = cityLabels === 'short';
   const neo = usesNeoRings(CLOCK_THEME.ringShape, totalRings);
   // manage-locations list reads inside->outside (home first), the reverse of
   // orderedLocations (which renders outside->inside for the SVG rings)
@@ -279,12 +288,16 @@ export function WorldClock({
     />
   );
 
+  const settingsContent = onDisplaySettingsChange
+    ? <DisplaySettingsPanel timeFormat={timeFormat} cityLabels={cityLabels} onChange={onDisplaySettingsChange}>{legendSetting}</DisplaySettingsPanel>
+    : legendSetting;
+
   const ringViews = useMemo(
     () =>
       orderedLocations.map((location, index) => {
         const radius = neo ? neoRingScale(index, totalRings) : ringRadius(index, totalRings);
         const labelRadius = radius + (neo ? NEO_LABEL_OFFSET : LABEL_RADIUS_OFFSET);
-        const time = getCityTime(effectiveNow, location.timezoneId);
+        const time = getCityTime(effectiveNow, location.timezoneId, timeFormat);
         const holidays = getHolidays(effectiveNow, location);
         const closed = holidays.some(h => h.closed);
         const inHours = !closed && isWithinWorkingHours(time.frac, location.workStart, location.workEnd);
@@ -313,7 +326,7 @@ export function WorldClock({
           textPathId: `${idPrefix}-tp-${index}`,
         };
       }),
-    [orderedLocations, totalRings, effectiveNow, idPrefix, isFindResultActive, findResultStatusById, neo],
+    [orderedLocations, totalRings, effectiveNow, idPrefix, isFindResultActive, findResultStatusById, neo, timeFormat],
   );
 
   // true only while the Neo draw-in runs; the arcs then go back to their
@@ -410,7 +423,7 @@ export function WorldClock({
   const fadeLineTopY = neo ? markerBaseY + 12 * Math.sqrt(3) : topMarkerApexY(totalRings);
   const guideEndY = neo ? neoPoint(18 + NEO_LABEL_OFFSET, 0).y - 10 : CENTER;
 
-  const homeTime = getCityTime(effectiveNow, home.timezoneId);
+  const homeTime = getCityTime(effectiveNow, home.timezoneId, timeFormat);
   const [homeClock, homePeriod] = homeTime.label.split(' ');
   const homeDateLabel = getCityDateLabel(effectiveNow, home.timezoneId);
   // previewOffsetMs itself is never clamped (a long drag or a burst of arrow-key
@@ -497,14 +510,14 @@ export function WorldClock({
         modePanelContent &&
         (isPortrait ? (
           <MobileConfigView
-            settingsContent={legendSetting}
+            settingsContent={settingsContent}
             addLocationContent={modePanelContent}
             manageLocationsContent={manageLocationsElement}
             onClose={() => onSetMode('view')}
           />
         ) : (
           <div className={styles.modePanel}>
-            <ConfigPanel settingsContent={legendSetting} addLocationContent={modePanelContent} manageLocationsContent={manageLocationsElement} />
+            <ConfigPanel settingsContent={settingsContent} addLocationContent={modePanelContent} manageLocationsContent={manageLocationsElement} />
           </div>
         ))}
       <Toast message={toastMessage} />
@@ -607,34 +620,34 @@ export function WorldClock({
 
           {ringViews.map((ring) => {
             const textColor = ring.inHours ? CLOCK_THEME.inHoursLabel : CLOCK_THEME.outOfHoursLabel;
-            const layout = neoLabelLayout(ring.radius);
+            const layout = neoLabelLayout(ring.radius, !shortLabels);
             const halfLength = labelArcHalfLength(ring.labelRadius);
             if (neo) return (
               <g key={`label-${ring.location.id}`} data-testid={`ring-label-${ring.location.id}`}
                 transform={`translate(${layout.x} ${layout.y}) rotate(-45)`} fill={textColor}>
-                <text x={layout.code.x} y={0} fontFamily="Space Grotesk" fontSize={16} dominantBaseline="central"
-                  textLength={layout.code.width} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
-                  {cityCode(ring.location.label).padStart(3, '\u2007')}
+                <text x={layout.code.x} y={layout.code.y + layout.code.height / 2} fontFamily="Space Grotesk" fontSize={shortLabels ? 16 : 10} dominantBaseline="central"
+                  textLength={shortLabels ? layout.code.width : Math.min(layout.code.width, ring.location.label.length * 6)} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
+                  {(shortLabels ? cityCode(ring.location.label) : ring.location.label).padStart(shortLabels ? 3 : 0, '\u2007')}
                 </text>
-                <text x={layout.time.x} y={0} fontFamily={CLOCK_THEME.timeFont} fontSize={16} fontWeight={CLOCK_THEME.timeFontWeight}
-                  dominantBaseline="central" className={styles.tabularTime} textLength={layout.time.width} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
+                <text x={layout.time.x} y={layout.time.y + layout.time.height / 2} fontFamily={CLOCK_THEME.timeFont} fontSize={shortLabels ? 16 : 10} fontWeight={CLOCK_THEME.timeFontWeight}
+                  dominantBaseline="central" className={styles.tabularTime} textLength={shortLabels ? layout.time.width : undefined} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
                   {ring.time.label.padStart(8, '\u2007')}
                 </text>
               </g>
             );
             return (
               <g key={`label-${ring.location.id}`} data-testid={`ring-label-${ring.location.id}`}>
-                <text fill={textColor} fontFamily="Space Grotesk" fontSize={23} fontWeight={400} dominantBaseline="central">
+                <text fill={textColor} fontFamily="Space Grotesk" fontSize={23} fontWeight={400} letterSpacing={shortLabels ? undefined : "0.4"} dominantBaseline="central">
                   <textPath href={`#${ring.textPathId}`} startOffset={halfLength - LABEL_DOT_GAP}
-                    textAnchor="end" textLength={40} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
-                    {cityCode(ring.location.label).padStart(3, '\u2007')}
+                    textAnchor="end" textLength={shortLabels ? 40 : undefined} lengthAdjust={shortLabels ? "spacingAndGlyphs" : undefined} xmlSpace={shortLabels ? "preserve" : undefined}>
+                    {(shortLabels ? cityCode(ring.location.label) : ring.location.label).padStart(shortLabels ? 3 : 0, '\u2007')}
                   </textPath>
                 </text>
                 <text fill={textColor} fontFamily={CLOCK_THEME.timeFont} fontSize={22} fontWeight={CLOCK_THEME.timeFontWeight}
-                  dominantBaseline="central" className={styles.tabularTime}>
+                  dominantBaseline="central" letterSpacing={timeFormat === "24h" ? "0.5" : undefined} className={timeFormat === "12h" ? styles.tabularTime : undefined}>
                   <textPath href={`#${ring.textPathId}`} startOffset={halfLength + LABEL_DOT_GAP}
-                    textAnchor="start" textLength={100} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
-                    {ring.time.label.padStart(8, '\u2007')}
+                    textAnchor="start" textLength={timeFormat === "12h" ? 100 : undefined} lengthAdjust={timeFormat === "12h" ? "spacingAndGlyphs" : undefined} xmlSpace={timeFormat === "12h" ? "preserve" : undefined}>
+                    {timeFormat === '12h' ? ring.time.label.padStart(8, '\u2007') : ring.time.label}
                   </textPath>
                 </text>
               </g>
@@ -758,8 +771,8 @@ export function WorldClock({
             )}
           </g>
           {neo && <g textAnchor="middle" fill={CLOCK_THEME.hand}>
-            <text x="500" y="452" fontSize="15" letterSpacing="4.3" opacity="0.6" data-testid="center-local-label">{cityCode(home.label)}</text>
-            <text x="500" y="512" fontSize="70" fontFamily={CLOCK_THEME.timeFont} fontWeight="700" className={styles.tabularTime}>{homeClock}<tspan fontSize="28"> {homePeriod}</tspan></text>
+            <text x="500" y="452" fontSize="15" letterSpacing="4.3" opacity="0.6" data-testid="center-local-label">{(shortLabels ? cityCode(home.label) : home.label.toUpperCase())}</text>
+            <text x="500" y="512" fontSize="70" fontFamily={CLOCK_THEME.timeFont} fontWeight="700" className={styles.tabularTime}>{homeClock}{homePeriod && <tspan fontSize="28"> {homePeriod}</tspan>}</text>
             <text x="500" y="546" fontSize="22" letterSpacing="2.9" opacity="0.6">{homeDateLabel}</text>
           </g>}
           <g textAnchor="middle" fill={CLOCK_THEME.ringColor ?? CLOCK_THEME.inHoursLabel}>
@@ -770,9 +783,9 @@ export function WorldClock({
 
         {!neo && <div className={styles.centerOverlay} aria-hidden="true">
           <div className={styles.centerLocalLabel} data-testid="center-local-label">
-            {cityCode(home.label)}
+            {(shortLabels ? cityCode(home.label) : home.label.toUpperCase())}
           </div>
-          <div className={`${styles.centerTime} ${styles.tabularTime}`}>{homeClock}<span className={styles.dayPeriod}> {homePeriod}</span></div>
+          <div className={`${styles.centerTime} ${timeFormat === "12h" ? styles.tabularTime : ""}`}>{homeClock}{homePeriod && <span className={styles.dayPeriod}> {homePeriod}</span>}</div>
           <div className={styles.centerDate}>{homeDateLabel}</div>
           {centerHolidays.map(line => <div key={line} className={styles.plainHoliday}>{line}</div>)}
           {hanukkiah && <svg width="150" height="24" viewBox="410 585 180 26" fill={CLOCK_THEME.hand}>{hanukkiah}</svg>}

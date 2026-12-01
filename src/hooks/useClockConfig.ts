@@ -5,7 +5,7 @@ import { isValidClockConfig } from '../clock/configValidation';
 import { DEFAULT_HOME_CITY, DEFAULT_WORLD_CITIES, NEO_HOME_CITY, NEO_WORLD_CITIES } from '../clock/defaultCities';
 import { CLOCK_THEME } from '../theme';
 import { decodeConfig, encodeConfig, HASH_PREFIX } from '../clock/shareCodec';
-import type { ClockConfig, Location, Meeting } from '../clock/types';
+import type { ClockConfig, DisplaySettings, Location, Meeting } from '../clock/types';
 
 export const CONFIG_STORAGE_KEY = 'overlap:config:v1';
 
@@ -133,5 +133,9 @@ export function useClockConfig() {
     setConfig((prev) => reorderLocationsOp(prev, orderedIds));
   }, []);
 
-  return { config, setShowLegend, setHome, addLocation, removeLocation, updateLocation, addMeeting, removeMeeting, reorder };
+  const updateDisplaySettings = useCallback((patch: Partial<DisplaySettings>) => {
+    setConfig(prev => ({ ...prev, ...patch }));
+  }, []);
+
+  return { config, setShowLegend, updateDisplaySettings, setHome, addLocation, removeLocation, updateLocation, addMeeting, removeMeeting, reorder };
 }

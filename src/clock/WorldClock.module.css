@@ -508,7 +508,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 6px 0;
   color: var(--color-text-secondary);
   font-size: 12px;
   cursor: pointer;

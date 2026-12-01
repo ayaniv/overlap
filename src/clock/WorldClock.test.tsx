@@ -69,7 +69,7 @@ const SCRUB_BIND: RingScrubBind = {
 // (see ManageLocationsList.test.tsx) — WorldClock no longer renders its own
 // on-ring remove control
 
-function renderClockWithPanel(mode: Mode, onReorder = vi.fn(), overrides: Partial<{ isPortrait: boolean; onSetMode: (mode: Mode) => void; onShowLegendChange: (show: boolean) => void }> = {}) {
+function renderClockWithPanel(mode: Mode, onReorder = vi.fn(), overrides: Partial<{ isPortrait: boolean; onSetMode: (mode: Mode) => void; onShowLegendChange: (show: boolean) => void; onDisplaySettingsChange: (patch: Partial<import("./types").DisplaySettings>) => void }> = {}) {
   render(
     <AnalyticsProvider service={createMockAnalyticsService()}>
       <WorldClock
@@ -1206,8 +1206,13 @@ describe('WorldClock sweep hand', () => {
 
 it.each([false, true])('provides the legend setting in config (portrait=%s)', async isPortrait => {
   const onShowLegendChange = vi.fn();
-  renderClockWithPanel('edit', vi.fn(), { isPortrait, onShowLegendChange });
+  const onDisplaySettingsChange = vi.fn();
+  renderClockWithPanel('edit', vi.fn(), { isPortrait, onShowLegendChange, onDisplaySettingsChange });
+  const group = screen.getByRole('group', { name: 'Clock display' });
+  expect(group.contains(screen.getByLabelText('Time format'))).toBe(true);
+  expect(group.contains(screen.getByLabelText('City labels'))).toBe(true);
   const toggle = screen.getByRole('checkbox', { name: 'Show legend' });
+  expect(group.contains(toggle)).toBe(true);
   expect((toggle as HTMLInputElement).checked).toBe(true);
   await userEvent.click(toggle);
   expect(onShowLegendChange).toHaveBeenCalledWith(false);
