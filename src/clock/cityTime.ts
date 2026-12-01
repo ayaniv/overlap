@@ -2,7 +2,7 @@ export type CityTime = { hour: number; minute: number; frac: number; label: stri
 
 const padTwoDigits = (value: number) => String(value).padStart(2, '0');
 
-export function getCityTime(date: Date, timeZoneId: string): CityTime {
+export function getCityTime(date: Date, timeZoneId: string, format: '12h' | '24h' = '24h'): CityTime {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: timeZoneId,
     hour12: false,
@@ -20,7 +20,7 @@ export function getCityTime(date: Date, timeZoneId: string): CityTime {
     if (part.type === 'second') second = Number(part.value);
   }
 
-  return { hour, minute, frac: hour + minute / 60 + second / 3600, label: `${hour % 12 || 12}:${padTwoDigits(minute)} ${hour < 12 ? 'AM' : 'PM'}` };
+  return { hour, minute, frac: hour + minute / 60 + second / 3600, label: format === '24h' ? `${padTwoDigits(hour)}:${padTwoDigits(minute)}` : `${hour % 12 || 12}:${padTwoDigits(minute)} ${hour < 12 ? 'AM' : 'PM'}` };
 }
 
 export function getCityDateLabel(date: Date, timeZoneId: string): string {

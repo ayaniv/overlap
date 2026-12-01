@@ -5,13 +5,13 @@ describe('getCityTime', () => {
   it('reads the correct local hour for a given IANA timezone', () => {
     // 12:00 UTC is 13:00 in Europe/London during BST (July)
     const time = getCityTime(new Date('2026-07-02T12:00:00.000Z'), 'Europe/London');
-    expect(time.label).toBe('1:00 PM');
+    expect(time.label).toBe('13:00');
     expect(time.frac).toBeCloseTo(13);
   });
 
   it('handles the New York offset', () => {
     const time = getCityTime(new Date('2026-07-02T12:00:00.000Z'), 'America/New_York');
-    expect(time.label).toBe('8:00 AM');
+    expect(time.label).toBe('08:00');
   });
 });
 
@@ -44,6 +44,14 @@ describe('isWithinWorkingHours', () => {
 });
 
 it('formats midnight and noon with consistent AM/PM', () => {
-  expect(getCityTime(new Date('2026-12-01T00:05:00Z'), 'UTC').label).toBe('12:05 AM');
-  expect(getCityTime(new Date('2026-12-01T12:05:00Z'), 'UTC').label).toBe('12:05 PM');
+  expect(getCityTime(new Date('2026-12-01T00:05:00Z'), 'UTC', '12h').label).toBe('12:05 AM');
+  expect(getCityTime(new Date('2026-12-01T12:05:00Z'), 'UTC', '12h').label).toBe('12:05 PM');
+});
+
+it.each([
+  ['00:05', '12:05 AM'], ['09:05', '9:05 AM'], ['12:05', '12:05 PM'], ['23:59', '11:59 PM'],
+])('keeps the pre-95 24-hour output %s and offers %s', (original, twelveHour) => {
+  const date = new Date(`2026-12-01T${original}:00Z`);
+  expect(getCityTime(date, 'UTC', '24h').label).toBe(original);
+  expect(getCityTime(date, 'UTC', '12h').label).toBe(twelveHour);
 });

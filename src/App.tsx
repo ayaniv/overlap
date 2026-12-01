@@ -37,7 +37,7 @@ function App() {
   const analytics = useAnalytics();
   const logger = useLogger();
   const now = useNow();
-  const { config, addLocation, removeLocation, updateLocation, setHome, addMeeting, removeMeeting, reorder } = useClockConfig();
+  const { config, updateDisplaySettings, addLocation, removeLocation, updateLocation, setHome, addMeeting, removeMeeting, reorder } = useClockConfig();
   const [mode, setMode] = useState<Mode>('view');
   const { message: toastMessage, showToast } = useToast();
   const {
@@ -439,6 +439,9 @@ function App() {
       home={config.home}
       rings={config.rings}
       meetings={config.meetings}
+      timeFormat={config.timeFormat}
+      cityLabels={config.cityLabels}
+      onDisplaySettingsChange={updateDisplaySettings}
       mode={mode}
       onSetMode={setMode}
       onShare={handleShare}
