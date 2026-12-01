@@ -41,11 +41,14 @@ describe('Neo holiday face', () => {
     face('2026-12-04T15:59:59Z', 1000);
     expect(screen.getByTestId('hanukkiah').getAttribute('data-night')).toBe('1');
   });
-  it('makes Christmas hollow and prevents a stretched closed ring', () => {
-    const { container } = face('2026-12-25T15:00:00Z');
-    expect(container.querySelectorAll('path[data-holiday-state="closed"]')).toHaveLength(5);
+  it.each(['24', '25'])('removes working arcs for closed US offices on December %s', day => {
+    const { container } = face(`2026-12-${day}T15:00:00Z`);
+    expect(container.querySelectorAll('path[data-holiday-state="closed"]')).toHaveLength(0);
+    expect(container.querySelectorAll('circle[data-holiday-state="closed"]')).toHaveLength(5);
+    expect(container.querySelectorAll('path[data-holiday-state]')).toHaveLength(1);
+    expect(container.querySelectorAll('[class*=holidayStar]')).toHaveLength(5);
     expect(container.querySelector('path[data-fit-status="stretched"]')).toBeNull();
-    expect(screen.getByRole('status').textContent).toContain('Boston 10:00 AM, closed for Christmas Day');
+    expect(screen.getByRole('status').textContent).toContain(`Boston 10:00 AM, closed for Christmas ${day === '24' ? 'Eve' : 'Day'}`);
   });
   it('falls back to circles at eight rings', () => {
     const { container } = face('2026-12-01T14:00:00Z', 0, 8);
@@ -60,11 +63,11 @@ it('keeps separate fixed code/time slots across 9:59 to 10:00 and noon', () => {
     face(instant);
     const label = screen.getByTestId('ring-label-ring-4');
     expect(label.textContent).toContain('BOS');
-    const slots = [...label.querySelectorAll('textPath')];
+    const slots = [...label.querySelectorAll('text')];
     expect(slots).toHaveLength(2);
-    boxes.push(slots.map(slot => [slot.getAttribute('startOffset'), slot.getAttribute('text-anchor'), slot.getAttribute('textLength')]));
+    boxes.push(slots.map(slot => [label.getAttribute('transform'), slot.getAttribute('x'), slot.getAttribute('textLength')]));
     expect(slots[1].textContent).toHaveLength(8);
-    expect(slots[1].getAttribute('textLength')).toBe('100');
+    expect(slots[1].getAttribute('textLength')).toBe('76');
     cleanup();
   }
   expect(boxes[1]).toEqual(boxes[0]);
@@ -79,4 +82,12 @@ it('does not highlight the full home outline during office overlap', () => {
   expect(container.querySelector('[class*="neoMarkGlow"]')).toBeNull();
   expect(screen.getByTestId('center-local-label').textContent).toBe('TLV');
   expect(screen.getByRole('status').textContent).toContain('Tel Aviv local time 4:00 PM');
+});
+
+it('removes the home working arc on an Israeli closed holiday', () => {
+  const { container } = face('2026-09-21T12:00:00Z');
+  expect(container.querySelectorAll('path[data-holiday-state="closed"]')).toHaveLength(0);
+  expect(container.querySelectorAll('circle[data-holiday-state="closed"]')).toHaveLength(1);
+  expect(container.querySelectorAll('path[data-holiday-state]')).toHaveLength(5);
+  expect(screen.getByRole('status').textContent).toContain('closed for Yom Kippur');
 });

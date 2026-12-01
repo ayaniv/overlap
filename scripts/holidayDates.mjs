@@ -38,11 +38,14 @@ export function holidayDates() {
           continue;
         }
         if (holiday.substitute) continue;
-        const festive = ['Christmas Eve', 'New Year’s Eve', 'Day after Thanksgiving Day'].includes(holiday.name);
-        if (holiday.type !== 'public' && !festive) continue;
+        const christmasEve = holiday.name === 'Christmas Eve';
+        const festive = ['New Year’s Eve', 'Day after Thanksgiving Day'].includes(holiday.name);
+        if (holiday.type !== 'public' && !festive && !christmasEve) continue;
         const date = new Date(`${start}T12:00:00Z`);
         const day = date.getUTCDay();
-        const observed = !festive && (day === 0 || day === 6);
+        const observed = !festive && !christmasEve && (day === 0 || day === 6);
+        // Office policy closes the actual Christmas date as well as its observed date.
+        if (observed && holiday.name === 'Christmas Day') rows.push({ country, name: holiday.name, kind: 'closed', start, days: 1 });
         if (observed) {
           date.setUTCDate(date.getUTCDate() + (day === 6 ? -1 : 1));
           start = date.toISOString().slice(0, 10);

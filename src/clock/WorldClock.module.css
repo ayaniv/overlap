@@ -450,7 +450,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .holidayStar {
-    animation: holidayTwinkle 3.6s ease-in-out infinite alternate;
+    animation: holidayTwinkle 8s ease-in-out infinite alternate;
   }
   .holidayLight {
     animation: holidayLightOn 300ms ease-out backwards;
@@ -458,8 +458,8 @@
 }
 
 @keyframes holidayTwinkle {
-  from { opacity: 0.35; }
-  to { opacity: 0.9; }
+  from { opacity: 0.12; }
+  to { opacity: 0.3; }
 }
 
 @keyframes holidayLightOn {
@@ -484,3 +484,5 @@
   font-size: 0.4em;
   letter-spacing: 0;
 }
+
+.holidayStar { opacity: 0.22; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neoRay, neoPoint, neoArc, neoRingScale, usesNeoRings, neoOrbitPath } from './neoRing';
+import { neoRay, neoPoint, neoArc, neoRingScale, usesNeoRings, neoOrbitPath, neoLabelLayout, NEO_LABEL_GAP } from './neoRing';
 
 describe('Neo rings', () => {
   it('has one crossing at every quarter degree', () => {
@@ -31,4 +31,28 @@ it('keeps the orbit trail length constant through corners and the seam', () => {
   };
   const reference = length(neoOrbitPath(0));
   for (let second = 0; second < 60; second++) expect(length(neoOrbitPath(second))).toBeCloseTo(reference, 1);
+});
+
+// Check the full outline: a working arc can occupy any part of it as time changes.
+it.each([1, 2, 3, 4, 5, 6, 7])('keeps worst-case label boxes clear at %i rings', count => {
+  const layouts = Array.from({ length: count }, (_, i) => neoLabelLayout(neoRingScale(i, count)));
+  for (const [index, layout] of layouts.entries()) {
+    expect(layout.time.x - layout.code.x - layout.code.width).toBe(NEO_LABEL_GAP);
+    for (const box of [layout.code, layout.time]) {
+      for (let ring = 0; ring <= count; ring++) {
+        const scale = ring === count ? 45.4 : neoRingScale(ring, count);
+        const points = Array.from({ length: 1440 }, (_, angle) => neoPoint(scale, angle / 4));
+        points.push(neoPoint(scale + 16 / 9.33, 0));
+        for (const point of points) {
+          const dx = point.x - layout.x, dy = point.y - layout.y;
+          const x = (dx - dy) / Math.SQRT2, y = (dx + dy) / Math.SQRT2;
+          const distance = Math.hypot(Math.max(box.x - x, 0, x - box.x - box.width), Math.max(box.y - y, 0, y - box.y - box.height));
+          expect(distance, `label ${index}, ring ${ring}`).toBeGreaterThan(ring === count - 1 || point === points.at(-1) ? 6 : 4);
+        }
+      }
+    }
+    for (const other of layouts.slice(index + 1)) {
+      expect(Math.abs(other.x + other.y - layout.x - layout.y) / Math.SQRT2).toBeGreaterThan(layout.code.height);
+    }
+  }
 });

@@ -58,5 +58,5 @@ export function holidayLines(holidays: Holiday[]): string[] {
   return [names[0], `${names[1]} · +${names.length - 2} MORE`];
 }
 export function festiveAccent(holiday: Holiday): boolean {
-  return (holiday.kind === 'festive' && !holiday.night) || holiday.name === 'Christmas Day';
+  return (holiday.kind === 'festive' && !holiday.night) || holiday.name === 'Christmas Day' || holiday.name === 'Christmas Eve';
 }

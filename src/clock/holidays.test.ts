@@ -48,3 +48,17 @@ it('moves Veterans Day and New Year across a year boundary when needed', () => {
   expect(getHolidays(new Date('2028-11-10T17:00:00Z'), us)[0]).toMatchObject({ name: 'Veterans Day', detail: 'observed', closed: true });
   expect(getHolidays(new Date('2027-12-31T17:00:00Z'), us).some(h => h.name === "New Year's Day" && h.closed)).toBe(true);
 });
+
+it.each(['America/New_York', 'America/Denver', 'America/Chicago', 'America/Los_Angeles'])('closes both Christmas dates in %s, but keeps New Year’s Eve festive', timezoneId => {
+  for (const year of [2026, 2027, 2028]) {
+    for (const day of [24, 25]) expect(getHolidays(new Date(`${year}-12-${day}T18:00:00Z`), { timezoneId }).some(h => h.closed)).toBe(true);
+  }
+  expect(getHolidays(new Date('2026-12-31T18:00:00Z'), { timezoneId })).toEqual([expect.objectContaining({ name: "New Year's Eve", kind: 'festive', closed: false })]);
+});
+it('closes Christmas Eve at local midnight and reopens after Christmas Day', () => {
+  const location = { timezoneId: 'America/Los_Angeles' };
+  expect(getHolidays(new Date('2026-12-24T07:59:59Z'), location)).toEqual([]);
+  expect(getHolidays(new Date('2026-12-24T08:00:00Z'), location)[0].closed).toBe(true);
+  expect(getHolidays(new Date('2026-12-26T07:59:59Z'), location)[0].closed).toBe(true);
+  expect(getHolidays(new Date('2026-12-26T08:00:00Z'), location)).toEqual([]);
+});
