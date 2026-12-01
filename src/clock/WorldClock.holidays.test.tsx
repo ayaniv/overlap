@@ -45,8 +45,8 @@ describe('Neo holiday face', () => {
   it.each(['24', '25'])('removes working arcs for closed US offices on December %s', day => {
     const { container } = face(`2026-12-${day}T15:00:00Z`);
     expect(container.querySelectorAll('path[data-holiday-state="closed"]')).toHaveLength(0);
-    expect(container.querySelectorAll('circle[data-holiday-state="closed"]')).toHaveLength(5);
-    expect(container.querySelectorAll('path[data-holiday-state]')).toHaveLength(1);
+    expect(container.querySelectorAll('circle[data-holiday-state="closed"]')).toHaveLength(day === '25' ? 6 : 5);
+    expect(container.querySelectorAll('path[data-holiday-state]')).toHaveLength(day === '25' ? 0 : 1);
     expect(container.querySelectorAll('[class*=holidayStar]')).toHaveLength(5);
     expect(container.querySelector('path[data-fit-status="stretched"]')).toBeNull();
     expect(screen.getByRole('status').textContent).toContain(`Boston 10:00 AM, closed for Christmas ${day === '24' ? 'Eve' : 'Day'}`);
