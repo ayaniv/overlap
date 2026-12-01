@@ -93,9 +93,10 @@ it('removes the home working arc on an Israeli closed holiday', () => {
   expect(screen.getByRole('status').textContent).toContain('closed for Yom Kippur');
 });
 
-it.each(['2026-12-01T19:06:00Z', '2026-12-24T19:06:00Z'])('keeps the closed legend entry stable at %s', instant => {
+it.each(['2026-12-01T19:06:00Z', '2026-12-24T19:06:00Z'])('keeps the three legend entries stable at %s', instant => {
   face(instant);
-  expect(screen.getByRole('list', { name: 'Clock legend' }).textContent).toContain('Closed today');
+  const legend = screen.getByRole('list', { name: 'Clock legend' });
+  expect([...legend.children].map(entry => entry.textContent)).toEqual(['Working hours', 'Within an hour', 'Off hours']);
 });
 
 it('hides the legend when the saved setting is off', () => {
