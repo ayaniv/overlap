@@ -84,7 +84,7 @@ describe('PopupApp — the clock itself', () => {
   it('renders the built-in default config on a first open, with no stored config', () => {
     renderPopup();
 
-    expect(screen.getByTestId('center-local-label').textContent).toBe('TLV');
+    expect(screen.getByTestId('center-local-label').textContent).toBe('TEL AVIV');
     for (const ring of DEFAULT_CONFIG.rings) {
       expect(screen.getByTestId(`ring-label-${ring.id}`)).toBeTruthy();
     }
@@ -99,7 +99,7 @@ describe('PopupApp — the clock itself', () => {
 
     renderPopup();
 
-    expect(screen.getByTestId('center-local-label').textContent).toBe('BER');
+    expect(screen.getByTestId('center-local-label').textContent).toBe('BERLIN');
     expect(screen.getByTestId('ring-label-tokyo')).toBeTruthy();
     expect(screen.queryByTestId('ring-label-sydney')).toBeNull();
   });

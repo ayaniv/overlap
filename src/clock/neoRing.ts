@@ -96,16 +96,16 @@ export const NEO_LABEL_GAP = 14;
 export const NEO_LABEL_TIME_WIDTH = 76;
 export const NEO_LABEL_HEIGHT = 20;
 
-// The straight arm leaves room for fixed slots without wrapping onto a corner.
-export function neoLabelLayout(scale: number) {
+// Full names use two rows to stay within the straight arm at seven rings.
+export function neoLabelLayout(scale: number, fullNames = false) {
   const width = NEO_LABEL_CODE_WIDTH + NEO_LABEL_GAP + NEO_LABEL_TIME_WIDTH;
   // Offset from the arm midpoint to clear the home meeting dots and the next corner.
-  const outward = 17, along = 8;
+  const outward = fullNames ? 18.5 : 17, along = fullNames ? 12 : 8;
   return {
     x: CENTER - 4.4 * scale + (along - outward) / Math.SQRT2,
     y: CENTER - 8.8 * scale - (along + outward) / Math.SQRT2,
-    code: { x: -width / 2, y: -NEO_LABEL_HEIGHT / 2, width: NEO_LABEL_CODE_WIDTH, height: NEO_LABEL_HEIGHT },
-    time: { x: -width / 2 + NEO_LABEL_CODE_WIDTH + NEO_LABEL_GAP, y: -NEO_LABEL_HEIGHT / 2, width: NEO_LABEL_TIME_WIDTH, height: NEO_LABEL_HEIGHT },
+    code: fullNames ? { x: -55, y: -13, width: 110, height: 12 } : { x: -width / 2, y: -NEO_LABEL_HEIGHT / 2, width: NEO_LABEL_CODE_WIDTH, height: NEO_LABEL_HEIGHT },
+    time: fullNames ? { x: -38, y: 1, width: 76, height: 12 } : { x: -width / 2 + NEO_LABEL_CODE_WIDTH + NEO_LABEL_GAP, y: -NEO_LABEL_HEIGHT / 2, width: NEO_LABEL_TIME_WIDTH, height: NEO_LABEL_HEIGHT },
   };
 }
 function lengths(points: Point[]): number[] {

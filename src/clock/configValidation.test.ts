@@ -67,3 +67,11 @@ it('accepts optional ISO country codes and rejects malformed codes', () => {
   expect(isValidClockConfig({ ...VALID_CONFIG, home: { ...VALID_CONFIG.home, countryCode: 123 } })).toBe(false);
   expect(isValidClockConfig({ ...VALID_CONFIG, home: { ...VALID_CONFIG.home, countryCode: 'Israel' } })).toBe(false);
 });
+
+it('accepts old configs and validates optional display choices', () => {
+  expect(isValidClockConfig(VALID_CONFIG)).toBe(true);
+  expect(isValidClockConfig({ ...VALID_CONFIG, timeFormat: '24h', cityLabels: 'full' })).toBe(true);
+  expect(isValidClockConfig({ ...VALID_CONFIG, timeFormat: '12h', cityLabels: 'short' })).toBe(true);
+  expect(isValidClockConfig({ ...VALID_CONFIG, timeFormat: 'locale' })).toBe(false);
+  expect(isValidClockConfig({ ...VALID_CONFIG, cityLabels: true })).toBe(false);
+});
