@@ -24,5 +24,6 @@ const CITY_CODES: Record<string, string> = {
 export function cityCode(label: string): string {
   const normalized = label.normalize('NFD').replace(/\p{Mark}/gu, '').toLowerCase()
     .replace(/[.,]/g, '').replace(/[-–]/g, ' ').trim().replace(/\s+/g, ' ');
-  return CITY_CODES[normalized] ?? ([...normalized.replace(/[^\p{Letter}\p{Number}]/gu, '')].slice(0, 3).join('').toUpperCase() || 'LOC');
+  if (Object.hasOwn(CITY_CODES, normalized)) return CITY_CODES[normalized];
+  return ([...normalized.replace(/[^\p{Letter}\p{Number}]/gu, '')].slice(0, 3).join('').toUpperCase() || 'LOC');
 }
