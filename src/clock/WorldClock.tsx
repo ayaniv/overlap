@@ -1,3 +1,4 @@
+import { ClockLegend } from './ClockLegend';
 import { cityCode } from './cityCode';
 import { usesNeoRings, neoRingScale, neoPoint, neoArc, neoTransform, neoLabelLayout, neoOrbitPath, NEO_LABEL_OFFSET, NEO_ORBIT_SCALE } from './neoRing';
 import { getHolidays, holidayLines, festiveAccent, holidayState } from './holidays';
@@ -60,20 +61,12 @@ import type { CSSProperties, ReactNode } from 'react';
 import pillButtonStyles from './PillButton.module.css';
 import styles from './WorldClock.module.css';
 import visuallyHiddenStyles from './visuallyHidden.module.css';
-import { CLOCK_THEME } from '../theme';
+import { CLOCK_THEME, STRETCHED_ARC_DASH } from '../theme';
 
 const HOME_DOT_RADIUS = 5.5;
 const WORLD_DOT_RADIUS = 5;
 const MEETING_DOT_RADIUS = 6;
 const STATUS_GOOD_THRESHOLD = 3;
-// a "stretched" ring (counted in the Find Time fit, but outside its real
-// working hours) is marked by dashing its arc — the ring keeps its own
-// color throughout, so color always means "which city," never "how well it
-// fits"
-// dash length must clear the stroke's own width (6-7px) by a good margin, or
-// round line caps swallow the straight middle of each segment and the dash
-// renders as a string of dots instead of a dashed line
-const STRETCHED_ARC_DASH = '22 13';
 // clarifies what the colored ring segments mean — otherwise nothing on
 // screen ties "colored arc" to "that location's local working hours"
 const RING_COLOR_LEGEND_TEXT = 'local working hours';
@@ -91,6 +84,8 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const SCRUB_RANGE_MS = 24 * MS_PER_HOUR;
 
 export type WorldClockProps = {
+  showLegend?: boolean;
+  onShowLegendChange?: (show: boolean) => void;
   now: Date;
   home: Location;
   rings: Location[];
@@ -178,6 +173,8 @@ export type WorldClockProps = {
 };
 
 export function WorldClock({
+  showLegend = true,
+  onShowLegendChange,
   now,
   home,
   rings,
@@ -264,6 +261,12 @@ export function WorldClock({
   const manageListLocations = useMemo(() => [...orderedLocations].reverse(), [orderedLocations]);
   // shared between the desktop ConfigPanel accordion and the mobile
   // MobileConfigView's stacked sections — same list, same handlers either way
+  const legendSetting = onShowLegendChange && (
+    <label className={styles.legendSetting}>
+      <input type="checkbox" checked={showLegend} onChange={event => onShowLegendChange(event.target.checked)} />
+      Show legend
+    </label>
+  );
   const manageLocationsElement = (
     <ManageLocationsList
       locations={manageListLocations}
@@ -338,6 +341,11 @@ export function WorldClock({
     </g>
   );
   const markScale = neoMarkScale(totalRings);
+  const clockExtent = neo ? 1 : Math.max(
+    1,
+    (sweepHandDotRadius(totalRings) + 30) / CENTER,
+    CLOCK_THEME.backgroundMark ? (markScale * 11 + 5) / CENTER : 1,
+  );
   // inner ring first, then outward, each RING_DRAW_STAGGER_MS after the one inside it
   const drawInProps = (radius: number, fitStatus: CityFitStatus | undefined) =>
     drawingIn && fitStatus !== 'stretched'
@@ -459,6 +467,7 @@ export function WorldClock({
     <section
       className={styles.stage}
       aria-label="World clock — shared working hours across timezones"
+      data-legend={showLegend || undefined}
       data-chrome-hidden={isChromeHidden || undefined}
     >
       <div className={styles.context} aria-hidden="true">
@@ -488,19 +497,21 @@ export function WorldClock({
         modePanelContent &&
         (isPortrait ? (
           <MobileConfigView
+            settingsContent={legendSetting}
             addLocationContent={modePanelContent}
             manageLocationsContent={manageLocationsElement}
             onClose={() => onSetMode('view')}
           />
         ) : (
           <div className={styles.modePanel}>
-            <ConfigPanel addLocationContent={modePanelContent} manageLocationsContent={manageLocationsElement} />
+            <ConfigPanel settingsContent={legendSetting} addLocationContent={modePanelContent} manageLocationsContent={manageLocationsElement} />
           </div>
         ))}
       <Toast message={toastMessage} />
 
       <div
         className={styles.clockContainer}
+        style={{ '--clock-extent': clockExtent } as CSSProperties}
         data-scrubbable={isScrubbable || undefined}
         data-scrubbing={isScrubbing || undefined}
         tabIndex={isScrubbable ? 0 : undefined}
@@ -875,6 +886,8 @@ export function WorldClock({
           </>
         )}
       </div>
+
+      {showLegend && <ClockLegend color={home.color} />}
 
       <p className={visuallyHiddenStyles.srOnly} role="status">
         {home.label} local time {homeTime.label}, {homeDateLabel}. {statusText}. {summary}.

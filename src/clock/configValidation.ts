@@ -33,6 +33,7 @@ export function isValidClockConfig(value: unknown): value is ClockConfig {
   if (typeof value !== 'object' || value === null) return false;
   const config = value as Record<string, unknown>;
   return (
+    (config.showLegend === undefined || typeof config.showLegend === 'boolean') &&
     isLocation(config.home) &&
     Array.isArray(config.rings) &&
     config.rings.every(isLocation) &&

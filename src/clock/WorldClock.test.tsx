@@ -68,7 +68,7 @@ const SCRUB_BIND: RingScrubBind = {
 // (see ManageLocationsList.test.tsx) — WorldClock no longer renders its own
 // on-ring remove control
 
-function renderClockWithPanel(mode: Mode, onReorder = vi.fn(), overrides: Partial<{ isPortrait: boolean; onSetMode: (mode: Mode) => void }> = {}) {
+function renderClockWithPanel(mode: Mode, onReorder = vi.fn(), overrides: Partial<{ isPortrait: boolean; onSetMode: (mode: Mode) => void; onShowLegendChange: (show: boolean) => void }> = {}) {
   render(
     <AnalyticsProvider service={createMockAnalyticsService()}>
       <WorldClock
@@ -99,7 +99,7 @@ describe('WorldClock manage-locations list', () => {
 
     await user.click(screen.getByTestId('manage-locations-section-toggle'));
 
-    const rows = screen.getAllByRole('listitem');
+    const rows = screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'));
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Tel Aviv');
     expect(rows[1].textContent).toContain('San Francisco');
@@ -117,7 +117,7 @@ describe('WorldClock manage-locations list', () => {
 
   it('is not rendered outside edit mode, even with a mode panel present', () => {
     renderClockWithPanel('view');
-    expect(screen.queryByRole('listitem')).toBeNull();
+    expect(screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'))).toHaveLength(0);
   });
 });
 
@@ -137,7 +137,7 @@ describe('WorldClock mobile Config view (isPortrait)', () => {
     renderClockWithPanel('edit', vi.fn(), { isPortrait: true });
 
     expect(screen.getByTestId('mobile-add-location-body').textContent).toBe('Form'); // the addLocationContent passed in
-    expect(screen.getAllByRole('listitem')).toHaveLength(2); // Manage locations rows, visible without any click
+    expect(screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'))).toHaveLength(2); // Manage locations rows, visible without any click
     expect(screen.queryByTestId('manage-locations-section-toggle')).toBeNull(); // no accordion header here
   });
 
@@ -164,7 +164,7 @@ describe('WorldClock mobile Config view (isPortrait)', () => {
 
     expect(screen.queryByTestId('mobile-config-title')).toBeNull();
     expect(screen.getByTestId('manage-locations-section-toggle')).toBeTruthy();
-    expect(screen.queryByRole('listitem')).toBeNull(); // collapsed by default, behind the accordion
+    expect(screen.queryAllByRole('listitem').filter(row => !row.closest('[aria-label="Clock legend"]'))).toHaveLength(0); // collapsed by default, behind the accordion
   });
 
 });
@@ -1201,4 +1201,13 @@ describe('WorldClock sweep hand', () => {
 
     expect(screen.getByTestId('sweep-hand').getAttribute('transform')).toBe(handBefore);
   });
+});
+
+it.each([false, true])('provides the legend setting in config (portrait=%s)', async isPortrait => {
+  const onShowLegendChange = vi.fn();
+  renderClockWithPanel('edit', vi.fn(), { isPortrait, onShowLegendChange });
+  const toggle = screen.getByRole('checkbox', { name: 'Show legend' });
+  expect((toggle as HTMLInputElement).checked).toBe(true);
+  await userEvent.click(toggle);
+  expect(onShowLegendChange).toHaveBeenCalledWith(false);
 });

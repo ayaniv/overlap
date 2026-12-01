@@ -37,7 +37,7 @@ function App() {
   const analytics = useAnalytics();
   const logger = useLogger();
   const now = useNow();
-  const { config, addLocation, removeLocation, updateLocation, setHome, addMeeting, removeMeeting, reorder } = useClockConfig();
+  const { config, setShowLegend, addLocation, removeLocation, updateLocation, setHome, addMeeting, removeMeeting, reorder } = useClockConfig();
   const [mode, setMode] = useState<Mode>('view');
   const { message: toastMessage, showToast } = useToast();
   const {
@@ -434,6 +434,8 @@ function App() {
 
   return (
     <WorldClock
+      showLegend={config.showLegend ?? true}
+      onShowLegendChange={setShowLegend}
       headerExtra={<ChromeExtensionCta />}
       now={now}
       home={config.home}

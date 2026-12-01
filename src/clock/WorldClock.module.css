@@ -486,3 +486,43 @@
 }
 
 .holidayStar { opacity: 0.22; }
+
+/* Reserve a footer band so the legend cannot cover the clock on short screens. */
+.stage[data-legend] {
+  box-sizing: border-box;
+  padding-bottom: 80px;
+}
+
+.stage[data-legend] .clockContainer {
+  width: calc(min(86vmin, 700px, calc(100dvh - 240px)) / var(--clock-extent));
+}
+
+.stage[data-legend] .statusRow {
+  bottom: 76px;
+}
+
+.legendSetting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.legendSetting input {
+  accent-color: var(--color-accent);
+}
+
+@media (orientation: portrait) {
+  .stage[data-legend] .clockContainer {
+    width: calc(min(165vw, 760px, calc(100dvh - 260px)) / var(--clock-extent));
+  }
+}
+
+@media (max-width: 700px) {
+  .stage[data-legend] .statusRow {
+    bottom: 94px;
+  }
+}

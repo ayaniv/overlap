@@ -19,6 +19,7 @@ export type Meeting = {
 };
 
 export type ClockConfig = {
+  showLegend?: boolean;
   home: Location;
   rings: Location[];
   meetings: Meeting[];

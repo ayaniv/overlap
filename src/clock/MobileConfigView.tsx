@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import styles from './MobileConfigView.module.css';
 
 export type MobileConfigViewProps = {
+  settingsContent?: ReactNode;
   addLocationContent: ReactNode;
   manageLocationsContent: ReactNode;
   onClose: () => void;
@@ -14,7 +15,7 @@ export type MobileConfigViewProps = {
 // could push Add/Cancel and the whole Manage-locations section off-screen with no
 // way to reach them. Shows both sections stacked rather than behind an accordion
 // tab, since a real page has no space pressure forcing that trade-off.
-export function MobileConfigView({ addLocationContent, manageLocationsContent, onClose }: MobileConfigViewProps) {
+export function MobileConfigView({ settingsContent, addLocationContent, manageLocationsContent, onClose }: MobileConfigViewProps) {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -26,6 +27,7 @@ export function MobileConfigView({ addLocationContent, manageLocationsContent, o
         </button>
       </div>
       <div className={styles.body}>
+        {settingsContent}
         <section className={styles.section}>
           <h2 className={styles.sectionHeading} data-testid="mobile-add-location-heading">
             Add location
