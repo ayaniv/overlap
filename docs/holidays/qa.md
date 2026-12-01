@@ -27,3 +27,5 @@ Node 26 requires the test flag above because its global localStorage conflicts w
 The browser check uses keyboard scrubbing to cross the 18:00 Hanukkah boundary and checks Find overlap on Christmas. Unit tests cover geometry, orbit length, seven/eight-ring behavior, local holiday boundaries, observed days, table coverage, Hebrew dates, country persistence, closure precedence, and the hanukkiah.
 
 The extension check disables analytics explicitly because this worktree has no PostHog environment values.
+
+The PR revision removes the home outline glow, uses short city codes, and formats times with uppercase AM/PM. Chrome measurements of the BOS label at 9:59 AM, 10:00 AM, and 12:00 PM keep its x/y position and height identical; width differs by less than 0.0001 SVG units. The unit test also checks both label anchors and fixed slot lengths.

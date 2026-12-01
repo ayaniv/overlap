@@ -45,11 +45,38 @@ describe('Neo holiday face', () => {
     const { container } = face('2026-12-25T15:00:00Z');
     expect(container.querySelectorAll('path[data-holiday-state="closed"]')).toHaveLength(5);
     expect(container.querySelector('path[data-fit-status="stretched"]')).toBeNull();
-    expect(screen.getByRole('status').textContent).toContain('Boston 10:00, closed for Christmas Day');
+    expect(screen.getByRole('status').textContent).toContain('Boston 10:00 AM, closed for Christmas Day');
   });
   it('falls back to circles at eight rings', () => {
     const { container } = face('2026-12-01T14:00:00Z', 0, 8);
     expect(container.querySelectorAll('circle[r="160"]')).toHaveLength(1);
     expect(container.querySelector('[class*="glassDisc"]')).not.toBeNull();
   });
+});
+
+it('keeps separate fixed code/time slots across 9:59 to 10:00 and noon', () => {
+  const boxes = [];
+  for (const instant of ['2026-12-01T14:59:00Z', '2026-12-01T15:00:00Z', '2026-12-01T17:00:00Z']) {
+    face(instant);
+    const label = screen.getByTestId('ring-label-ring-4');
+    expect(label.textContent).toContain('BOS');
+    const slots = [...label.querySelectorAll('textPath')];
+    expect(slots).toHaveLength(2);
+    boxes.push(slots.map(slot => [slot.getAttribute('startOffset'), slot.getAttribute('text-anchor'), slot.getAttribute('textLength')]));
+    expect(slots[1].textContent).toHaveLength(8);
+    expect(slots[1].getAttribute('textLength')).toBe('100');
+    cleanup();
+  }
+  expect(boxes[1]).toEqual(boxes[0]);
+  expect(boxes[2]).toEqual(boxes[0]);
+});
+
+it('does not highlight the full home outline during office overlap', () => {
+  const { container } = face('2026-12-01T14:00:00Z');
+  const home = screen.getByTestId('neo-mark');
+  expect(home.querySelectorAll('path')).toHaveLength(1);
+  expect(home.querySelector('path')?.getAttribute('stroke')).toBe('rgba(0, 172, 223, 0.18)');
+  expect(container.querySelector('[class*="neoMarkGlow"]')).toBeNull();
+  expect(screen.getByTestId('center-local-label').textContent).toBe('TLV');
+  expect(screen.getByRole('status').textContent).toContain('Tel Aviv local time 4:00 PM');
 });

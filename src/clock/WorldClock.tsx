@@ -1,3 +1,4 @@
+import { cityCode } from './cityCode';
 import { usesNeoRings, neoRingScale, neoPoint, neoArc, neoTransform, neoLabelLength, neoOrbitPath, NEO_LABEL_OFFSET, NEO_ORBIT_SCALE } from './neoRing';
 import { getHolidays, holidayLines, festiveAccent, holidayState } from './holidays';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -35,8 +36,6 @@ import {
 import type { Point } from './geometry';
 import { getCityDateKey, getCityDateLabel, getCityTime, isWithinWorkingHours } from './cityTime';
 import { useSweepAngle } from './useSweepAngle';
-import { isNeoMarkLit } from './neoMarkLit';
-import { neoMarkTrailPath } from './neoMarkTrail';
 import { ConfigPanel } from './ConfigPanel';
 import { ControlCluster } from './ControlCluster';
 import type { ScrubActions } from './ControlCluster';
@@ -315,7 +314,7 @@ export function WorldClock({
   );
 
   // true only while the Neo draw-in runs; the arcs then go back to their
-  // normal dash (a 'stretched' arc needs its own) and the mark may light up
+  // normal dash (a 'stretched' arc needs its own)
   const [drawingIn, setDrawingIn] = useState(
     () => CLOCK_THEME.drawIn && typeof window.matchMedia === 'function' && !window.matchMedia(REDUCED_MOTION_QUERY).matches,
   );
@@ -339,8 +338,6 @@ export function WorldClock({
     </g>
   );
   const markScale = neoMarkScale(totalRings);
-  const markTrailPath = useMemo(() => (CLOCK_THEME.backgroundMark ? neoMarkTrailPath(totalRings) : ''), [totalRings]);
-  const markLit = CLOCK_THEME.backgroundMark && !drawingIn && isNeoMarkLit(ringViews);
   // inner ring first, then outward, each RING_DRAW_STAGGER_MS after the one inside it
   const drawInProps = (radius: number, fitStatus: CityFitStatus | undefined) =>
     drawingIn && fitStatus !== 'stretched'
@@ -406,6 +403,7 @@ export function WorldClock({
   const guideEndY = neo ? neoPoint(18 + NEO_LABEL_OFFSET, 0).y - 10 : CENTER;
 
   const homeTime = getCityTime(effectiveNow, home.timezoneId);
+  const [homeClock, homePeriod] = homeTime.label.split(' ');
   const homeDateLabel = getCityDateLabel(effectiveNow, home.timezoneId);
   // previewOffsetMs itself is never clamped (a long drag or a burst of arrow-key
   // presses can carry it past a single day), but the ARIA slider's advertised range
@@ -515,7 +513,7 @@ export function WorldClock({
         aria-valuenow={isScrubbable ? clampedScrubValueMs : undefined}
         aria-valuemin={isScrubbable ? -SCRUB_RANGE_MS : undefined}
         aria-valuemax={isScrubbable ? SCRUB_RANGE_MS : undefined}
-        aria-valuetext={isScrubbable ? `Home time ${homeTime.label}` : undefined}
+        aria-valuetext={isScrubbable ? `${home.label} time ${homeTime.label}` : undefined}
         {...(isScrubbable ? scrubBind : undefined)}
       >
         {/* glass disc sits behind the SVG so the strike line draws on top of it, un-dimmed */}
@@ -536,10 +534,7 @@ export function WorldClock({
           </defs>
 
           {CLOCK_THEME.backgroundMark && !neo && (
-            <g transform={neoMarkTransform(totalRings)} data-testid="neo-mark" data-lit={markLit}>
-              {markLit && (
-                <path d={NEO_MARK_OUTLINE} fill="none" stroke={CLOCK_THEME.hand} strokeWidth={2 / markScale} strokeLinejoin="round" className={styles.neoMarkGlow} />
-              )}
+            <g transform={neoMarkTransform(totalRings)} data-testid="neo-mark">
               <path
                 d={NEO_MARK_OUTLINE}
                 pathLength={1}
@@ -550,23 +545,15 @@ export function WorldClock({
                 // vector-effect="non-scaling-stroke" would break the pathLength draw-in
                 strokeWidth={1.5 / markScale}
                 strokeLinejoin="round"
-                className={`${styles.neoMark} ${markLit ? styles.neoMarkLit : ''} ${drawingIn ? styles.drawIn : ''}`}
+                className={drawingIn ? styles.drawIn : undefined}
                 style={drawingIn ? ({ '--draw-delay': '0ms', '--draw-duration': `${MARK_DRAW_MS}ms` } as CSSProperties) : undefined}
               />
             </g>
           )}
-          {markLit && !neo && (
-            // outside the mark's scaled group, so its 12px gap and its stroke are in clock units
-            <path data-testid="neo-mark-trail" d={markTrailPath} pathLength={1} fill="none" stroke={CLOCK_THEME.hand} strokeWidth={2.5} strokeLinecap="round" className={styles.neoMarkTrail} />
-          )}
-
           {ringViews.map((ring) => (
-            neo ? <g key={`base-${ring.location.id}`} data-testid={ring.location.isHome ? 'neo-mark' : undefined} data-lit={ring.location.isHome ? markLit : undefined}>
-              {ring.location.isHome && markLit && <g className={styles.neoMarkGlow}>
-                <path d={NEO_MARK_OUTLINE} transform={neoTransform(ring.radius)} fill="none" stroke={CLOCK_THEME.hand} strokeWidth={3 / ring.radius} />
-              </g>}
+            neo ? <g key={`base-${ring.location.id}`} data-testid={ring.location.isHome ? 'neo-mark' : undefined}>
               <path d={NEO_MARK_OUTLINE} transform={neoTransform(ring.radius)} fill="none"
-                stroke={ring.location.isHome && markLit ? CLOCK_THEME.hand : CLOCK_THEME.ringTrack}
+                stroke={CLOCK_THEME.ringTrack}
                 strokeWidth={CLOCK_THEME.ringTrackWidth / ring.radius} />
             </g> : <circle key={`base-${ring.location.id}`} cx={500} cy={500} r={ring.radius} fill="none" stroke={CLOCK_THEME.ringTrack} strokeWidth={CLOCK_THEME.ringTrackWidth} />
           ))}
@@ -615,17 +602,19 @@ export function WorldClock({
             const halfLength = neo ? neoLabelLength(ring.labelRadius) : labelArcHalfLength(ring.labelRadius);
             return (
               <g key={`label-${ring.location.id}`} data-testid={`ring-label-${ring.location.id}`}>
-                <text fill={textColor} fontFamily="Space Grotesk" fontSize={23} fontWeight={400} letterSpacing="0.4" dominantBaseline="central">
-                  <textPath href={`#${ring.textPathId}`} startOffset={halfLength - (neo ? 18 : LABEL_DOT_GAP)} textAnchor="end">
-                    {ring.location.label}
-                    {neo && <tspan dx="10" fontFamily={CLOCK_THEME.timeFont} fontWeight={CLOCK_THEME.timeFontWeight}>{ring.time.label}</tspan>}
+                <text fill={textColor} fontFamily="Space Grotesk" fontSize={23} fontWeight={400} dominantBaseline="central">
+                  <textPath href={`#${ring.textPathId}`} startOffset={halfLength - LABEL_DOT_GAP - (neo ? 108 : 0)}
+                    textAnchor="end" textLength={40} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
+                    {cityCode(ring.location.label).padStart(3, '\u2007')}
                   </textPath>
                 </text>
-                {!neo && <text fill={textColor} fontFamily={CLOCK_THEME.timeFont} fontSize={22} fontWeight={CLOCK_THEME.timeFontWeight} letterSpacing="0.5" dominantBaseline="central">
-                  <textPath href={`#${ring.textPathId}`} startOffset={halfLength + LABEL_DOT_GAP} textAnchor="start">
-                    {ring.time.label}
+                <text fill={textColor} fontFamily={CLOCK_THEME.timeFont} fontSize={22} fontWeight={CLOCK_THEME.timeFontWeight}
+                  dominantBaseline="central" className={styles.tabularTime}>
+                  <textPath href={`#${ring.textPathId}`} startOffset={halfLength + (neo ? -LABEL_DOT_GAP : LABEL_DOT_GAP)}
+                    textAnchor={neo ? 'end' : 'start'} textLength={100} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">
+                    {ring.time.label.padStart(8, '\u2007')}
                   </textPath>
-                </text>}
+                </text>
               </g>
             );
           })}
@@ -746,8 +735,8 @@ export function WorldClock({
             )}
           </g>
           {neo && <g textAnchor="middle" fill={CLOCK_THEME.hand}>
-            <text x="500" y="452" fontSize="15" letterSpacing="4.3" opacity="0.6" data-testid="center-local-label">{home.label.toUpperCase()}</text>
-            <text x="500" y="512" fontSize="70" fontFamily={CLOCK_THEME.timeFont} fontWeight="700">{homeTime.label}</text>
+            <text x="500" y="452" fontSize="15" letterSpacing="4.3" opacity="0.6" data-testid="center-local-label">{cityCode(home.label)}</text>
+            <text x="500" y="512" fontSize="70" fontFamily={CLOCK_THEME.timeFont} fontWeight="700" className={styles.tabularTime}>{homeClock}<tspan fontSize="28"> {homePeriod}</tspan></text>
             <text x="500" y="546" fontSize="22" letterSpacing="2.9" opacity="0.6">{homeDateLabel}</text>
           </g>}
           <g textAnchor="middle" fill={CLOCK_THEME.ringColor ?? CLOCK_THEME.inHoursLabel}>
@@ -758,9 +747,9 @@ export function WorldClock({
 
         {!neo && <div className={styles.centerOverlay} aria-hidden="true">
           <div className={styles.centerLocalLabel} data-testid="center-local-label">
-            {home.label.toUpperCase()}
+            {cityCode(home.label)}
           </div>
-          <div className={styles.centerTime}>{homeTime.label}</div>
+          <div className={`${styles.centerTime} ${styles.tabularTime}`}>{homeClock}<span className={styles.dayPeriod}> {homePeriod}</span></div>
           <div className={styles.centerDate}>{homeDateLabel}</div>
           {centerHolidays.map(line => <div key={line} className={styles.plainHoliday}>{line}</div>)}
           {hanukkiah && <svg width="150" height="24" viewBox="410 585 180 26" fill={CLOCK_THEME.hand}>{hanukkiah}</svg>}
