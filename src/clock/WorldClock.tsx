@@ -18,6 +18,9 @@ import {
   orbitRadius,
   NEO_MARK_OUTLINE,
   NEO_MARK_STAR,
+  HOME_DOT_RADIUS,
+  WORLD_DOT_RADIUS,
+  MEETING_DOT_RADIUS,
   neoMarkTransform,
   neoMarkScale,
   INNER_RING_RADIUS,
@@ -67,9 +70,6 @@ import styles from './WorldClock.module.css';
 import visuallyHiddenStyles from './visuallyHidden.module.css';
 import { CLOCK_THEME, STRETCHED_ARC_DASH } from '../theme';
 
-const HOME_DOT_RADIUS = 5.5;
-const WORLD_DOT_RADIUS = 5;
-export const MEETING_DOT_RADIUS = 6;
 const STATUS_GOOD_THRESHOLD = 3;
 // clarifies what the colored ring segments mean — otherwise nothing on
 // screen ties "colored arc" to "that location's local working hours"

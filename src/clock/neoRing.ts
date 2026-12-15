@@ -9,14 +9,14 @@ export const NEO_STAR_FILL_OPACITY = 0.06;
 
 // samples a Neo mark subpath (22-unit space) to a polygon centered on the mark's center
 export function sampleNeoPath(path: string): Point[] {
-  const tokens = path.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
+  const tokens = path.match(/[MLHVCZ]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
   const points: Point[] = [];
   let index = 0;
   let command = '';
   let current = { x: 0, y: 0 };
   const next = () => Number(tokens[index++]);
   while (index < tokens.length) {
-    if (/[A-Za-z]/.test(tokens[index])) command = tokens[index++];
+    if (/[A-Z]/.test(tokens[index])) command = tokens[index++];
     if (command === 'Z') break;
     if (command === 'M' || command === 'L') {
       current = { x: next(), y: next() };

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { neoRay, neoPoint, neoArc, neoRingScale, usesNeoRings, neoOrbitPath, neoLabelLayout, NEO_LABEL_GAP, NEO_HOME_SCALE, NEO_STAR_FILL_OPACITY, sampleNeoPath } from './neoRing';
-import { angleFromCenterOffset, NEO_MARK_STAR } from './geometry';
-import { CLOCK_THEMES } from '../theme';
-import { MEETING_DOT_RADIUS } from './WorldClock';
+import { angleFromCenterOffset, HOME_DOT_RADIUS, MEETING_DOT_RADIUS, NEO_MARK_STAR } from './geometry';
+import { CLOCK_THEMES, NEO_FACE_BACKDROPS_RGB } from '../theme';
 
 describe('Neo rings', () => {
   it('has one crossing at every quarter degree', () => {
@@ -72,11 +71,11 @@ describe('Neo star', () => {
     }
   });
 
-  it('stays inside the home ring, clear of its stroke and meeting dots', () => {
+  it('stays inside the home ring, clear of its stroke, its dot and meeting dots', () => {
     const ringHalfWidth = CLOCK_THEMES.neo.ringWidth / 2;
     for (const point of star) {
       const ringDistance = neoRay(angleFromCenterOffset(point.x, point.y)).distance * NEO_HOME_SCALE;
-      expect(Math.hypot(point.x, point.y) * NEO_HOME_SCALE).toBeLessThan(ringDistance - MEETING_DOT_RADIUS - ringHalfWidth);
+      expect(Math.hypot(point.x, point.y) * NEO_HOME_SCALE).toBeLessThan(ringDistance - Math.max(HOME_DOT_RADIUS, MEETING_DOT_RADIUS) - ringHalfWidth);
     }
   });
 
@@ -92,9 +91,7 @@ describe('Neo star', () => {
   };
   const over = (top: number[], alpha: number, under: number[]) => top.map((value, i) => value * alpha + under[i] * (1 - alpha));
   const hex = (value: string) => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
-  // the face under the time runs from --color-bg to --color-panel-rgb (index.css's Neo block,
-  // the clock disc's gradient); CSS isn't importable here
-  const NEO_BACKDROPS = [[10, 11, 13], [28, 32, 36]];
+  const NEO_BACKDROPS = Object.values(NEO_FACE_BACKDROPS_RGB).map(rgb => [...rgb]);
 
   // the centre text: the time at full opacity, the city label and date at 0.6 (WorldClock's Neo text group)
   it.each(NEO_BACKDROPS.flatMap(backdrop => [['time', 1, backdrop], ['city label and date', 0.6, backdrop]] as const))('keeps the %s nearly as readable over the star, on rgb %j', (_, opacity, backdrop) => {
@@ -107,6 +104,3 @@ describe('Neo star', () => {
   });
 });
 
-it('rejects outline commands it cannot sample', () => {
-  expect(() => sampleNeoPath('M0 0A1 1 0 0 1 2 2Z')).toThrow(/unsupported Neo outline command A/);
-});

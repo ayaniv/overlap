@@ -56,6 +56,11 @@ export type ClockTheme = {
 const NEO_BLUE = '#00ACDF';
 const neoBlue = (alpha: number) => `rgba(0, 172, 223, ${alpha})`;
 
+// the face under the Neo clock's centre runs between these two (rgb). They let JS check text
+// contrast against the face.
+// TODO: mirrors index.css's Neo --color-bg-rgb and --color-panel-rgb; derive one from the other if either changes again
+export const NEO_FACE_BACKDROPS_RGB = { darkest: [10, 11, 13], lightest: [28, 32, 36] } as const;
+
 export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
   original: {
     displayDefaults: { timeFormat: '24h', cityLabels: 'full' },

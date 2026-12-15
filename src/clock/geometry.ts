@@ -176,6 +176,11 @@ export function orbitRadius(totalRings: number): number {
 // ratio, 1/1.5) and grows to the orbit arc, the edge of the Neo clock
 export const RIPPLE_CORE_RATIO = 1 / 1.5;
 
+// the dots drawn on the rings: each ring's own dot, and the home ring's meeting dots
+export const HOME_DOT_RADIUS = 5.5;
+export const WORLD_DOT_RADIUS = 5;
+export const MEETING_DOT_RADIUS = 6;
+
 // the outer outline of the Neo mark (operator coreui brandAssets NEO_MARK,
 // the first subpath only: the inner hole would cross the clock), 22 units
 export const NEO_MARK_OUTLINE =
