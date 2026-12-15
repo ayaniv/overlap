@@ -135,8 +135,8 @@ export type WorldClockProps = {
   // the chrome-fade behavior here and the scrub-hint gating in App.tsx share
   // one idle-timer instance instead of two independent listener sets)
   isIdle?: boolean;
-  // `?wall=true` (see wallMode.ts): the header is not shown there, so the clock may use its
-  // height too (WorldClock.module.css's `[data-wall]`)
+  // `?wall=true` (see wallMode.ts): the header is never rendered there, so the clock may use
+  // its height too (WorldClock.module.css's `[data-wall]`)
   isWall?: boolean;
   // first-time scrub-hint overlay (see ScrubHint.tsx); App.tsx computes the
   // full "should this actually be visible right now" gate and passes the
@@ -490,16 +490,22 @@ export function WorldClock({
       data-chrome-hidden={isChromeHidden || undefined}
       data-wall={isWall || undefined}
     >
-      <div className={styles.context} aria-hidden="true">
-        <div className={styles.eyebrow} data-testid="clock-eyebrow">
-          Overlap&nbsp;Clock
-        </div>
-        <div className={styles.headline} data-testid="clock-headline">
-          World Clock at a Glance
-        </div>
-      </div>
+      {/* a wall screen never shows the header, not even while a touch brings the
+          controls back (those fade with data-chrome-hidden instead) */}
+      {!isWall && (
+        <>
+          <div className={styles.context} aria-hidden="true">
+            <div className={styles.eyebrow} data-testid="clock-eyebrow">
+              Overlap&nbsp;Clock
+            </div>
+            <div className={styles.headline} data-testid="clock-headline">
+              World Clock at a Glance
+            </div>
+          </div>
 
-      {headerExtra && <div className={styles.headerExtra}>{headerExtra}</div>}
+          {headerExtra && <div className={styles.headerExtra}>{headerExtra}</div>}
+        </>
+      )}
 
       <div className={styles.controlClusterWrap}>
         <ControlCluster

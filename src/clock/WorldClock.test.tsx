@@ -651,6 +651,7 @@ describe('WorldClock ambient idle mode', () => {
 // data-wall is the hook WorldClock.module.css uses to give a wall screen the header's height
 describe('WorldClock wall screen', () => {
   function renderStage(isWall?: boolean) {
+    const headerExtra = <span data-testid="header-extra" />;
     render(
       <WorldClock
         now={NOW}
@@ -667,6 +668,7 @@ describe('WorldClock wall screen', () => {
         onUpdateLocation={vi.fn()}
         onSetHome={vi.fn()}
         isWall={isWall}
+        headerExtra={headerExtra}
       />,
     );
     return screen.getByTestId('clock-stage');
@@ -678,6 +680,19 @@ describe('WorldClock wall screen', () => {
 
   it.each([false, undefined])('does not mark the stage data-wall when isWall is %s', (isWall) => {
     expect(renderStage(isWall).hasAttribute('data-wall')).toBe(false);
+  });
+
+  it('leaves out the header (eyebrow, headline and headerExtra) when isWall is true', () => {
+    renderStage(true);
+    expect(screen.queryByTestId('clock-eyebrow')).toBeNull();
+    expect(screen.queryByTestId('clock-headline')).toBeNull();
+    expect(screen.queryByTestId('header-extra')).toBeNull();
+  });
+
+  it('renders the header when isWall is false', () => {
+    renderStage(false);
+    expect(screen.getByTestId('clock-eyebrow')).toBeTruthy();
+    expect(screen.getByTestId('header-extra')).toBeTruthy();
   });
 });
 

@@ -14,6 +14,9 @@ export function isWallMode(search: string = window.location.search): boolean {
 // the param on — whatever its value
 export function withoutWallParam(href: string): string {
   const url = new URL(href);
+  // deleting re-serializes the whole query (`%20` becomes `+`), so a link without the param
+  // goes back exactly as it came
+  if (!url.searchParams.has(WALL_MODE_PARAM)) return href;
   url.searchParams.delete(WALL_MODE_PARAM);
   return url.toString();
 }

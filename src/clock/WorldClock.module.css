@@ -30,27 +30,25 @@
      of sync with each other the way two independent magic numbers could */
   --header-extra-top: 100px;
   --header-extra-left: 44px;
-  /* single source of truth for the clock face's size, read by both
-     .clockContainer rules below (with and without the legend); the portrait
-     rule and a wall screen only change these values, never the formulas.
+  /* single source of truth for the clock face's size: --clock-size, read by
+     both .clockContainer rules (with and without the legend). The portrait,
+     legend and wall rules only change the inputs below, never the formula.
      --clock-fit-width: the viewport share the face may take.
      --clock-max-size: the cap, so big screens get a big clock without it
      growing without bound (raised from 700px by half, for presentation and
      wall screens; portrait shares it).
-     --clock-header-reserve: height kept free for the header above the face.
-     --legend-band: the footer band the legend sits in. */
+     --clock-header-reserve: height kept free for the header above the face
+       (none without the legend, as before: there the width limit binds first).
+     --legend-band: the footer band the legend sits in (none without it). */
   --clock-fit-width: 86vmin;
   --clock-max-size: 1050px;
-  --clock-header-reserve: 160px;
-  --legend-band: 80px;
-}
-
-/* a wall screen (?wall=true) never shows the header (it only comes back for
-   a moment on a touch), so the clock takes most of that height too. Not all
-   of it: Neo's "now" marker sits about 3% of the face above the face's own
-   box, and with no headroom a 768px-tall screen cuts it off. */
-.stage[data-wall] {
-  --clock-header-reserve: 80px;
+  --clock-header-reserve: 0px;
+  --legend-band: 0px;
+  --clock-size: min(
+    var(--clock-fit-width),
+    var(--clock-max-size),
+    calc(100dvh - var(--legend-band) - var(--clock-header-reserve))
+  );
 }
 
 .context {
@@ -137,7 +135,7 @@
 
 .clockContainer {
   position: relative;
-  width: min(var(--clock-fit-width), var(--clock-max-size));
+  width: var(--clock-size);
   aspect-ratio: 1 / 1;
   /* portrait rule below sizes this past the stage's own width; without this
      the flex row's default shrink-to-fit clamps it back down (M5) */
@@ -380,11 +378,8 @@
   .stage {
     --header-extra-top: 40px;
     --header-extra-left: 16px;
-    /* the same --clock-max-size as landscape (this used to cap at 760px): a
-       portrait kiosk is about 1080px wide, and a bigger cap would push the
-       Neo rings past its sides */
+    /* the same --clock-max-size as landscape (this used to cap at 760px) */
     --clock-fit-width: 165vw;
-    --clock-header-reserve: 180px;
   }
 
   .modePanel {
@@ -515,17 +510,47 @@
 /* Reserve a footer band so the legend cannot cover the clock on short screens. */
 .stage[data-legend] {
   box-sizing: border-box;
+  --legend-band: 80px;
+  --clock-header-reserve: 160px;
   padding-bottom: var(--legend-band);
 }
 
 .stage[data-legend] .clockContainer {
-  width: calc(
-    min(
-      var(--clock-fit-width),
-      var(--clock-max-size),
-      calc(100dvh - var(--legend-band) - var(--clock-header-reserve))
-    ) / var(--clock-extent)
-  );
+  width: calc(var(--clock-size) / var(--clock-extent));
+}
+
+@media (orientation: portrait) {
+  .stage[data-legend] {
+    --clock-header-reserve: 180px;
+  }
+}
+
+/* a wall screen (?wall=true) never shows the header, so the clock takes most
+   of that height too, with or without the legend. Not all of it: Neo's "now"
+   marker sits about 3% of the face above the face's own box, and with no
+   headroom a 768px-tall screen cuts it off. Kept after the legend rules
+   above, which set the same property at the same specificity. */
+.stage[data-wall] {
+  --clock-header-reserve: 80px;
+}
+
+/* in landscape nothing sits beside the face on a wall screen either, so the
+   height limit above, not 86vmin, sets its size. Not in portrait, where the
+   width already binds. */
+@media (orientation: landscape) {
+  .stage[data-wall] {
+    --clock-fit-width: 100vmin;
+  }
+}
+
+/* portrait tablets and kiosks (wider than the 700px phone breakpoint used
+   below) keep the whole face on screen, with a 16px margin each side since
+   Neo's rings reach the edges of the face's box; only phones bleed the outer
+   rings off the sides. */
+@media (orientation: portrait) and (min-width: 701px) {
+  .stage {
+    --clock-fit-width: calc(100vw - 32px);
+  }
 }
 
 .stage[data-legend] .statusRow {

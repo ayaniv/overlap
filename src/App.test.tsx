@@ -813,11 +813,22 @@ describe('App — ?wall=true wall-mounted screen', () => {
       expect(window.localStorage.getItem(SCRUB_HINT_SEEN_STORAGE_KEY)).toBeNull();
     });
 
+    it('never shows the header, not even after a touch', () => {
+      renderApp();
+
+      act(() => window.dispatchEvent(new Event('pointerdown')));
+
+      expect(screen.queryByTestId('clock-eyebrow')).toBeNull();
+      expect(screen.queryByTestId('clock-headline')).toBeNull();
+      expect(screen.queryByTestId('chrome-extension-cta')).toBeNull();
+    });
+
     it('keeps the touch-to-reveal chrome: a touch brings the controls back, then they fade again', () => {
       renderApp();
 
       act(() => window.dispatchEvent(new Event('pointerdown')));
       expect(isChromeHidden()).toBe(false);
+      expect(screen.getByTestId('control-menu-toggle')).toBeTruthy();
 
       act(() => vi.advanceTimersByTime(DEFAULT_IDLE_TIMEOUT_MS));
       expect(isChromeHidden()).toBe(true);
@@ -856,6 +867,12 @@ describe('App — ?wall=true wall-mounted screen', () => {
     it('shows the chrome on a landscape desktop, as today', () => {
       renderApp();
       expect(isChromeHidden()).toBe(false);
+    });
+
+    it('shows the header', () => {
+      renderApp();
+      expect(screen.getByTestId('clock-eyebrow')).toBeTruthy();
+      expect(screen.getByTestId('chrome-extension-cta')).toBeTruthy();
     });
 
     it('does not mark the stage as a wall screen', () => {

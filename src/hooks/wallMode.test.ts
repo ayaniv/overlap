@@ -37,4 +37,8 @@ describe('withoutWallParam', () => {
   it('leaves a URL with no wall param unchanged', () => {
     expect(withoutWallParam('https://overlapclock.com/?ref=x#c=abc')).toBe('https://overlapclock.com/?ref=x#c=abc');
   });
+
+  it('leaves an encoded query exactly as it was when there is no wall param', () => {
+    expect(withoutWallParam('https://overlapclock.com/?q=a%20b&r=%2F#c=abc')).toBe('https://overlapclock.com/?q=a%20b&r=%2F#c=abc');
+  });
 });

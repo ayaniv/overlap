@@ -49,12 +49,16 @@ https://overlapclock.com/?wall=true#c=…
 
 With `wall` on, the screen:
 
-- starts with the header, status line and controls hidden, in any orientation
-  (today only a portrait desktop screen does this). A touch brings the controls
-  back, and they fade again after a short time.
+- never shows the header (the "Overlap Clock" title and the Add to Chrome button),
+  in any orientation.
+- starts with the status line and controls hidden too. A touch brings them back,
+  and they fade again after a short time.
 - never plays the one-time "drag the clock" demo. It also doesn't count the demo
   as seen, so the same browser opened without `wall` still shows it once.
-- gives the clock face the height the header would use.
+- makes the clock face bigger, with or without the legend: it gets most of the
+  header's height and, in landscape, the full height of the screen instead of 86%.
+  At 1920×1080 the face grows from 840px to 920px with the legend on, and from
+  929px to 1000px with it off.
 
 Any other value, such as `?wall=false`, leaves `wall` off. Links shared from a wall
 screen don't include `wall`.
