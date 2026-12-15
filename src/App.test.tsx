@@ -8,6 +8,7 @@ import { createMockLoggerService } from './logger/mockLoggerService';
 import App from './App';
 import * as googleCalendar from './clock/googleCalendar';
 import { SCRUB_HINT_SEEN_STORAGE_KEY } from './clock/scrubHint';
+import { SCRUB_HINT_PERIOD_MS } from './clock/useScrubHintDemo';
 import { CONFIG_STORAGE_KEY, DEFAULT_CONFIG } from './hooks/useClockConfig';
 import { DEFAULT_IDLE_TIMEOUT_MS } from './hooks/useIsIdle';
 import type { ClockConfig } from './clock/types';
@@ -749,6 +750,119 @@ describe('App — portrait desktop/kiosk display starts in ambient idle mode by 
     act(() => window.dispatchEvent(new Event('pointerdown')));
 
     expect(stage?.hasAttribute('data-chrome-hidden')).toBe(false);
+  });
+});
+
+// `?wall=true` (or `=1`) marks a wall-mounted screen whatever its orientation or device: it
+// starts in the ambient/idle state like the portrait kiosk above, and the one-time scrub-hint
+// demo never plays there — nor is it spent, so the same browser opened normally still gets it
+describe('App — ?wall=true wall-mounted screen', () => {
+  const FAKE_TIMERS = { toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'] } as const;
+
+  function isChromeHidden() {
+    return screen.getByTestId('clock-stage').hasAttribute('data-chrome-hidden');
+  }
+
+  // the demo drives the scrub preview away from "now", and any non-zero preview swaps in
+  // ControlCluster's scrub action bar (see WorldClock's isScrubActionBarVisible)
+  function didDemoMoveThePreview() {
+    act(() => vi.advanceTimersByTime(SCRUB_HINT_PERIOD_MS));
+    return screen.queryByTestId('control-scrub-cancel-button') !== null;
+  }
+
+  beforeEach(() => {
+    // a first visit in a landscape desktop browser: exactly the setup that shows the header and
+    // plays the demo today
+    window.localStorage.removeItem(SCRUB_HINT_SEEN_STORAGE_KEY);
+    stubUserAgent(DESKTOP_USER_AGENT);
+    stubMatchMedia(false);
+    vi.useFakeTimers(FAKE_TIMERS);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe.each(['?wall=true', '?wall=1'])('with %s', (search) => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', `/${search}`);
+    });
+
+    it('hides the chrome (header included) from the first render on a landscape desktop', () => {
+      renderApp();
+      expect(isChromeHidden()).toBe(true);
+    });
+
+    it('hides the chrome from the first render on a mobile device too', () => {
+      stubUserAgent(IPHONE_USER_AGENT);
+      renderApp();
+      expect(isChromeHidden()).toBe(true);
+    });
+
+    it('never shows the hint, never plays the demo and never spends the seen flag, even after a touch', () => {
+      const { analytics } = renderApp();
+
+      act(() => window.dispatchEvent(new Event('pointerdown')));
+
+      expect(screen.queryByTestId('scrub-hint-overlay')).toBeNull();
+      expect(didDemoMoveThePreview()).toBe(false);
+      expect(analytics.trackEvent).not.toHaveBeenCalledWith('scrub_hint_shown');
+      expect(window.localStorage.getItem(SCRUB_HINT_SEEN_STORAGE_KEY)).toBeNull();
+    });
+
+    it('keeps the touch-to-reveal chrome: a touch brings the controls back, then they fade again', () => {
+      renderApp();
+
+      act(() => window.dispatchEvent(new Event('pointerdown')));
+      expect(isChromeHidden()).toBe(false);
+
+      act(() => vi.advanceTimersByTime(DEFAULT_IDLE_TIMEOUT_MS));
+      expect(isChromeHidden()).toBe(true);
+    });
+
+    it('shares a link without the wall param, keeping the #c= config', async () => {
+      vi.useRealTimers();
+      // after userEvent.setup(), which installs its own clipboard stub on the navigator it finds
+      const user = userEvent.setup();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { userAgent: DESKTOP_USER_AGENT, clipboard: { writeText } });
+      renderApp();
+
+      await openClusterMenu(user);
+      await user.click(screen.getByTestId('control-share-button'));
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      const sharedUrl = new URL(writeText.mock.calls[0][0]);
+      expect(sharedUrl.searchParams.has('wall')).toBe(false);
+      expect(sharedUrl.hash.startsWith('#c=')).toBe(true);
+    });
+
+    it('keeps the wall param in the page URL when the app mirrors its config into the #c= hash', () => {
+      renderApp();
+
+      expect(window.location.hash.startsWith('#c=')).toBe(true);
+      expect(window.location.search).toBe(search);
+    });
+  });
+
+  describe.each(['', '?wall=false', '?wall=0', '?wall=yes'])('with %j (off)', (search) => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', `/${search}`);
+    });
+
+    it('shows the chrome on a landscape desktop, as today', () => {
+      renderApp();
+      expect(isChromeHidden()).toBe(false);
+    });
+
+    it('shows the hint, plays the demo and marks the hint seen, as today', () => {
+      const { analytics } = renderApp();
+
+      expect(screen.getByTestId('scrub-hint-overlay')).toBeTruthy();
+      expect(didDemoMoveThePreview()).toBe(true);
+      expect(analytics.trackEvent).toHaveBeenCalledWith('scrub_hint_shown');
+      expect(window.localStorage.getItem(SCRUB_HINT_SEEN_STORAGE_KEY)).toBe('true');
+    });
   });
 });
 

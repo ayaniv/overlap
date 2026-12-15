@@ -480,6 +480,7 @@ export function WorldClock({
   return (
     <section
       className={styles.stage}
+      data-testid="clock-stage"
       aria-label="World clock — shared working hours across timezones"
       data-legend={showLegend || undefined}
       data-chrome-hidden={isChromeHidden || undefined}
