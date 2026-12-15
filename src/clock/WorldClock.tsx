@@ -135,6 +135,9 @@ export type WorldClockProps = {
   // the chrome-fade behavior here and the scrub-hint gating in App.tsx share
   // one idle-timer instance instead of two independent listener sets)
   isIdle?: boolean;
+  // `?wall=true` (see wallMode.ts): the header is not shown there, so the clock may use its
+  // height too (WorldClock.module.css's `[data-wall]`)
+  isWall?: boolean;
   // first-time scrub-hint overlay (see ScrubHint.tsx); App.tsx computes the
   // full "should this actually be visible right now" gate and passes the
   // result straight through here
@@ -211,6 +214,7 @@ export function WorldClock({
   isRemovingMeeting = false,
   isPortrait = false,
   isIdle = false,
+  isWall = false,
   isScrubHintVisible = false,
   onDismissScrubHint,
   isScrubHintDismissing = false,
@@ -484,6 +488,7 @@ export function WorldClock({
       aria-label="World clock — shared working hours across timezones"
       data-legend={showLegend || undefined}
       data-chrome-hidden={isChromeHidden || undefined}
+      data-wall={isWall || undefined}
     >
       <div className={styles.context} aria-hidden="true">
         <div className={styles.eyebrow} data-testid="clock-eyebrow">

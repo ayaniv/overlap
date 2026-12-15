@@ -757,8 +757,6 @@ describe('App — portrait desktop/kiosk display starts in ambient idle mode by 
 // starts in the ambient/idle state like the portrait kiosk above, and the one-time scrub-hint
 // demo never plays there — nor is it spent, so the same browser opened normally still gets it
 describe('App — ?wall=true wall-mounted screen', () => {
-  const FAKE_TIMERS = { toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'] } as const;
-
   function isChromeHidden() {
     return screen.getByTestId('clock-stage').hasAttribute('data-chrome-hidden');
   }
@@ -776,7 +774,7 @@ describe('App — ?wall=true wall-mounted screen', () => {
     window.localStorage.removeItem(SCRUB_HINT_SEEN_STORAGE_KEY);
     stubUserAgent(DESKTOP_USER_AGENT);
     stubMatchMedia(false);
-    vi.useFakeTimers(FAKE_TIMERS);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'] });
   });
 
   afterEach(() => {
@@ -791,6 +789,11 @@ describe('App — ?wall=true wall-mounted screen', () => {
     it('hides the chrome (header included) from the first render on a landscape desktop', () => {
       renderApp();
       expect(isChromeHidden()).toBe(true);
+    });
+
+    it('marks the stage as a wall screen, so the clock can use the hidden header\'s height', () => {
+      renderApp();
+      expect(screen.getByTestId('clock-stage').hasAttribute('data-wall')).toBe(true);
     });
 
     it('hides the chrome from the first render on a mobile device too', () => {
@@ -853,6 +856,11 @@ describe('App — ?wall=true wall-mounted screen', () => {
     it('shows the chrome on a landscape desktop, as today', () => {
       renderApp();
       expect(isChromeHidden()).toBe(false);
+    });
+
+    it('does not mark the stage as a wall screen', () => {
+      renderApp();
+      expect(screen.getByTestId('clock-stage').hasAttribute('data-wall')).toBe(false);
     });
 
     it('shows the hint, plays the demo and marks the hint seen, as today', () => {

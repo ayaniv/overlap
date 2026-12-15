@@ -648,6 +648,39 @@ describe('WorldClock ambient idle mode', () => {
   });
 });
 
+// data-wall is the hook WorldClock.module.css uses to give a wall screen the header's height
+describe('WorldClock wall screen', () => {
+  function renderStage(isWall?: boolean) {
+    render(
+      <WorldClock
+        now={NOW}
+        home={HOME}
+        rings={[SF]}
+        meetings={[]}
+        mode="view"
+        onSetMode={vi.fn()}
+        isMenuExpanded={false}
+        onMenuExpandedChange={vi.fn()}
+        onShare={vi.fn()}
+        onRemoveLocation={vi.fn()}
+        onReorder={vi.fn()}
+        onUpdateLocation={vi.fn()}
+        onSetHome={vi.fn()}
+        isWall={isWall}
+      />,
+    );
+    return screen.getByTestId('clock-stage');
+  }
+
+  it('marks the stage data-wall when isWall is true', () => {
+    expect(renderStage(true).hasAttribute('data-wall')).toBe(true);
+  });
+
+  it.each([false, undefined])('does not mark the stage data-wall when isWall is %s', (isWall) => {
+    expect(renderStage(isWall).hasAttribute('data-wall')).toBe(false);
+  });
+});
+
 describe('WorldClock scrub hint', () => {
   it('renders the scrub hint overlay when isScrubHintVisible is true', () => {
     render(

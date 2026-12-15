@@ -30,6 +30,27 @@
      of sync with each other the way two independent magic numbers could */
   --header-extra-top: 100px;
   --header-extra-left: 44px;
+  /* single source of truth for the clock face's size, read by both
+     .clockContainer rules below (with and without the legend); the portrait
+     rule and a wall screen only change these values, never the formulas.
+     --clock-fit-width: the viewport share the face may take.
+     --clock-max-size: the cap, so big screens get a big clock without it
+     growing without bound (raised from 700px by half, for presentation and
+     wall screens; portrait shares it).
+     --clock-header-reserve: height kept free for the header above the face.
+     --legend-band: the footer band the legend sits in. */
+  --clock-fit-width: 86vmin;
+  --clock-max-size: 1050px;
+  --clock-header-reserve: 160px;
+  --legend-band: 80px;
+}
+
+/* a wall screen (?wall=true) never shows the header (it only comes back for
+   a moment on a touch), so the clock takes most of that height too. Not all
+   of it: Neo's "now" marker sits about 3% of the face above the face's own
+   box, and with no headroom a 768px-tall screen cuts it off. */
+.stage[data-wall] {
+  --clock-header-reserve: 80px;
 }
 
 .context {
@@ -116,7 +137,7 @@
 
 .clockContainer {
   position: relative;
-  width: min(86vmin, 700px);
+  width: min(var(--clock-fit-width), var(--clock-max-size));
   aspect-ratio: 1 / 1;
   /* portrait rule below sizes this past the stage's own width; without this
      the flex row's default shrink-to-fit clamps it back down (M5) */
@@ -359,10 +380,11 @@
   .stage {
     --header-extra-top: 40px;
     --header-extra-left: 16px;
-  }
-
-  .clockContainer {
-    width: min(165vw, 760px);
+    /* the same --clock-max-size as landscape (this used to cap at 760px): a
+       portrait kiosk is about 1080px wide, and a bigger cap would push the
+       Neo rings past its sides */
+    --clock-fit-width: 165vw;
+    --clock-header-reserve: 180px;
   }
 
   .modePanel {
@@ -493,11 +515,17 @@
 /* Reserve a footer band so the legend cannot cover the clock on short screens. */
 .stage[data-legend] {
   box-sizing: border-box;
-  padding-bottom: 80px;
+  padding-bottom: var(--legend-band);
 }
 
 .stage[data-legend] .clockContainer {
-  width: calc(min(86vmin, 700px, calc(100dvh - 240px)) / var(--clock-extent));
+  width: calc(
+    min(
+      var(--clock-fit-width),
+      var(--clock-max-size),
+      calc(100dvh - var(--legend-band) - var(--clock-header-reserve))
+    ) / var(--clock-extent)
+  );
 }
 
 .stage[data-legend] .statusRow {
@@ -516,12 +544,6 @@
 
 .legendSetting input {
   accent-color: var(--color-accent);
-}
-
-@media (orientation: portrait) {
-  .stage[data-legend] .clockContainer {
-    width: calc(min(165vw, 760px, calc(100dvh - 260px)) / var(--clock-extent));
-  }
 }
 
 @media (max-width: 700px) {

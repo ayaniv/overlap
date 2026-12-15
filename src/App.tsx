@@ -476,6 +476,7 @@ function App() {
       isRemovingMeeting={isRemovingMeeting}
       isPortrait={panelIsPortrait}
       isIdle={isIdle}
+      isWall={isWall}
       isScrubHintVisible={isScrubHintActive}
       onDismissScrubHint={handleDismissScrubHint}
       isScrubHintDismissing={isDismissingScrubHint}
