@@ -2,8 +2,8 @@
   position: absolute;
   bottom: 16px;
   left: 20px;
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
+  display: flex;
+  flex-wrap: nowrap;
   gap: 6px 16px;
   margin: 0;
   padding: 0;
@@ -29,5 +29,8 @@
     bottom: 32px;
     left: 16px;
     gap: 6px 12px;
+    /* one line needs ~365px; below that (320px phones) wrap rather than run off the right edge */
+    flex-wrap: wrap;
+    max-width: calc(100% - 32px);
   }
 }
