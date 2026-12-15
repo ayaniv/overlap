@@ -5,6 +5,8 @@ import { createMockAnalyticsService } from '../analytics/mockAnalyticsService';
 import { WorldClock } from './WorldClock';
 import { NEO_HOME_CITY, NEO_WORLD_CITIES } from './defaultCities';
 import type { DisplaySettings } from './types';
+import { NEO_MARK_STAR } from './geometry';
+import { NEO_HOME_SCALE, NEO_STAR_FILL_OPACITY, neoTransform } from './neoRing';
 
 const theme = vi.hoisted(() => ({ name: 'original' as 'original' | 'neo' }));
 vi.mock('../theme', async importOriginal => {
@@ -49,5 +51,24 @@ for (const name of ['original', 'neo'] as const) describe(`${name} display`, () 
       expect(screen.getByRole('status').textContent).toContain(`Tel Aviv local time ${timeFormat === '12h' ? '4:05 PM' : '16:05'}`);
       cleanup();
     }
+  });
+});
+
+describe('the logo star behind the time', () => {
+  it('fills the Neo face with the star at the home ring scale, with no edge, under the centre text', () => {
+    theme.name = 'neo';
+    face();
+    const star = screen.getByTestId('neo-star');
+    expect(star.getAttribute('d')).toBe(NEO_MARK_STAR);
+    expect(star.getAttribute('transform')).toBe(neoTransform(NEO_HOME_SCALE));
+    expect(star.getAttribute('fill-opacity')).toBe(String(NEO_STAR_FILL_OPACITY));
+    expect(star.getAttribute('stroke')).toBeNull();
+    const label = screen.getByTestId('center-local-label');
+    expect(star.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it.each([['original', 6], ['neo', 8]] as const)('leaves it out of the %s theme at %i rings', (name, count) => {
+    theme.name = name;
+    face({}, count);
+    expect(screen.queryByTestId('neo-star')).toBeNull();
   });
 });
