@@ -1,19 +1,22 @@
-import { CENTER, NEO_MARK_OUTLINE, pointOnCircle } from './geometry';
+import { CENTER, NEO_MARK_CENTER, NEO_MARK_OUTLINE, pointOnCircle } from './geometry';
 import type { Point } from './geometry';
 
 export const NEO_HOME_SCALE = 18;
 export const NEO_ORBIT_SCALE = 45.4;
 export const NEO_LABEL_OFFSET = 16 / 9.33;
+// the logo star behind the time: a soft fill, quiet enough to keep the time and date readable over it
+export const NEO_STAR_FILL_OPACITY = 0.06;
 
-function sampleOutline(): Point[] {
-  const tokens = NEO_MARK_OUTLINE.match(/[MLHVCZ]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
+// samples a Neo mark subpath (22-unit space) to a polygon centered on the mark's center
+export function sampleNeoPath(path: string): Point[] {
+  const tokens = path.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
   const points: Point[] = [];
   let index = 0;
   let command = '';
   let current = { x: 0, y: 0 };
   const next = () => Number(tokens[index++]);
   while (index < tokens.length) {
-    if (/[A-Z]/.test(tokens[index])) command = tokens[index++];
+    if (/[A-Za-z]/.test(tokens[index])) command = tokens[index++];
     if (command === 'Z') break;
     if (command === 'M' || command === 'L') {
       current = { x: next(), y: next() };
@@ -42,10 +45,10 @@ function sampleOutline(): Point[] {
   return points.filter((point, index) => {
     const next = points[(index + 1) % points.length];
     return Math.hypot(point.x - next.x, point.y - next.y) > 1e-6;
-  }).map(point => ({ x: point.x - 11, y: point.y - 11 }));
+  }).map(point => ({ x: point.x - NEO_MARK_CENTER, y: point.y - NEO_MARK_CENTER }));
 }
 
-const polygon = sampleOutline();
+const polygon = sampleNeoPath(NEO_MARK_OUTLINE);
 
 export function usesNeoRings(shape: 'circle' | 'neo', count: number): boolean {
   return shape === 'neo' && count <= 7;
