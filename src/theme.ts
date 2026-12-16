@@ -51,6 +51,9 @@ export type ClockTheme = {
   bezelTicks: boolean;
   // on load, the mark and the ring arcs draw themselves in
   drawIn: boolean;
+  // the build is one wall clock: wall mode is on without `?wall=true`, and saved settings
+  // never apply, so the bare URL shows every screen the same clock
+  wallClock: boolean;
 };
 
 const NEO_BLUE = '#00ACDF';
@@ -98,6 +101,7 @@ export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
     backgroundMark: false,
     bezelTicks: true,
     drawIn: false,
+    wallClock: false,
   },
   // every element is the Neo logo blue; opacity sets how strongly it reads
   neo: {
@@ -136,6 +140,7 @@ export const CLOCK_THEMES: Record<ThemeName, ClockTheme> = {
     backgroundMark: true,
     bezelTicks: false,
     drawIn: true,
+    wallClock: true,
   },
 };
 

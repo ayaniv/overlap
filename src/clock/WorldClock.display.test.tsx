@@ -32,7 +32,7 @@ for (const name of ['original', 'neo'] as const) describe(`${name} display`, () 
     for (const count of [6, 8]) {
       const { container } = face({}, count);
       expect(screen.getByTestId('center-local-label').textContent).toBe(name === 'original' ? 'TEL AVIV' : 'TLV');
-      expect(screen.getByTestId('ring-label-ring-0').textContent).toContain(name === 'original' ? 'San Francisco06:05' : 'SF');
+      expect(screen.getByTestId('ring-label-ring-0').textContent).toContain(name === 'original' ? 'Chicago08:05' : 'CHI');
       expect(screen.getByRole('status').textContent).toContain(`Tel Aviv local time ${name === 'original' ? '16:05' : '4:05 PM'}`);
       if (name === 'original') {
         expect(container.querySelector('textPath[textLength]')).toBeNull();
@@ -46,8 +46,8 @@ for (const name of ['original', 'neo'] as const) describe(`${name} display`, () 
       face({ timeFormat, cityLabels });
       expect(screen.getByTestId('center-local-label').textContent).toBe(cityLabels === 'short' ? 'TLV' : 'TEL AVIV');
       const label = screen.getByTestId('ring-label-ring-0').textContent;
-      expect(label).toContain(cityLabels === 'short' ? 'SF' : 'San Francisco');
-      expect(label).toContain(timeFormat === '12h' ? '6:05 AM' : '06:05');
+      expect(label).toContain(cityLabels === 'short' ? 'CHI' : 'Chicago');
+      expect(label).toContain(timeFormat === '12h' ? '8:05 AM' : '08:05');
       expect(screen.getByRole('status').textContent).toContain(`Tel Aviv local time ${timeFormat === '12h' ? '4:05 PM' : '16:05'}`);
       cleanup();
     }

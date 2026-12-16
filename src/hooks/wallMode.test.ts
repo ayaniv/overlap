@@ -3,15 +3,25 @@ import { isWallMode, withoutWallParam } from './wallMode';
 
 describe('isWallMode', () => {
   it.each(['?wall=true', '?wall=1', '?foo=bar&wall=true', '?wall=1&foo=bar'])('is true for %s', (search) => {
-    expect(isWallMode(search)).toBe(true);
+    expect(isWallMode(search, false)).toBe(true);
   });
 
   it.each(['', '?', '?wall', '?wall=', '?wall=false', '?wall=0', '?wall=yes', '?wall=TRUE', '?walls=true', '?foo=true'])(
     'is false for %j',
     (search) => {
-      expect(isWallMode(search)).toBe(false);
+      expect(isWallMode(search, false)).toBe(false);
     },
   );
+
+  describe('in a wall-clock build', () => {
+    it.each(['', '?', '?wall', '?wall=', '?wall=true', '?wall=1', '?wall=yes', '?foo=bar'])('is true for %j', (search) => {
+      expect(isWallMode(search, true)).toBe(true);
+    });
+
+    it.each(['?wall=false', '?wall=0', '?foo=bar&wall=false'])('is false for %s', (search) => {
+      expect(isWallMode(search, true)).toBe(false);
+    });
+  });
 
   it('reads the current page URL by default', () => {
     window.history.replaceState(null, '', '/?wall=true');

@@ -42,9 +42,11 @@ export function parseStoredConfig(raw: string | null): ClockConfig | null {
   }
 }
 
-// pure: URL hash wins over localStorage, which wins over the built-in defaults
-export function resolveInitialConfig(hash: string, storedRaw: string | null): ClockConfig {
-  return parseHashConfig(hash) ?? parseStoredConfig(storedRaw) ?? DEFAULT_CONFIG;
+// pure: URL hash wins over localStorage, which wins over the built-in defaults. A wall-clock
+// build skips localStorage: a screen that saved an older config would otherwise keep it and
+// not show the built-in one.
+export function resolveInitialConfig(hash: string, storedRaw: string | null, useStored: boolean = !CLOCK_THEME.wallClock): ClockConfig {
+  return parseHashConfig(hash) ?? (useStored ? parseStoredConfig(storedRaw) : null) ?? DEFAULT_CONFIG;
 }
 
 function persistConfig(config: ClockConfig): void {

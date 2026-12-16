@@ -63,7 +63,7 @@ describe('resolveInitialConfig', () => {
   });
 
   it('falls back to localStorage when there is no hash', () => {
-    expect(resolveInitialConfig('', JSON.stringify(SAMPLE_CONFIG))).toEqual(SAMPLE_CONFIG);
+    expect(resolveInitialConfig('', JSON.stringify(SAMPLE_CONFIG), true)).toEqual(SAMPLE_CONFIG);
   });
 
   it('falls back to defaults when neither hash nor storage has data', () => {
@@ -73,6 +73,14 @@ describe('resolveInitialConfig', () => {
   it('falls back to defaults when both hash and storage are corrupt', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(resolveInitialConfig('#c=not-valid', '{not valid json')).toEqual(DEFAULT_CONFIG);
+  });
+
+  it('skips localStorage in a wall-clock build, so the bare URL shows the defaults', () => {
+    expect(resolveInitialConfig('', JSON.stringify(SAMPLE_CONFIG), false)).toEqual(DEFAULT_CONFIG);
+  });
+
+  it('still takes the URL hash in a wall-clock build', () => {
+    expect(resolveInitialConfig(`#c=${encodeConfig(SAMPLE_CONFIG)}`, null, false)).toEqual(SAMPLE_CONFIG);
   });
 });
 
