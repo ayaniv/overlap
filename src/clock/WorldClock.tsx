@@ -3,7 +3,7 @@ import { ClockLegend } from './ClockLegend';
 import { DisplaySettingsPanel } from './DisplaySettingsPanel';
 import type { DisplaySettings } from './types';
 import { cityCode } from './cityCode';
-import { usesNeoRings, neoRingScale, neoPoint, neoArc, neoTransform, neoLabelLayout, neoOrbitPath, NEO_LABEL_OFFSET, NEO_ORBIT_SCALE } from './neoRing';
+import { usesNeoRings, neoRingScale, neoPoint, neoArc, neoTransform, neoLabelLayout, neoOrbitPath, NEO_HOME_SCALE, NEO_LABEL_OFFSET, NEO_ORBIT_SCALE, NEO_STAR_FILL_OPACITY } from './neoRing';
 import { getHolidays, holidayLines, festiveAccent, holidayState } from './holidays';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -17,6 +17,10 @@ import {
   RIPPLE_CORE_RATIO,
   orbitRadius,
   NEO_MARK_OUTLINE,
+  NEO_MARK_STAR,
+  HOME_DOT_RADIUS,
+  WORLD_DOT_RADIUS,
+  MEETING_DOT_RADIUS,
   neoMarkTransform,
   neoMarkScale,
   INNER_RING_RADIUS,
@@ -66,9 +70,6 @@ import styles from './WorldClock.module.css';
 import visuallyHiddenStyles from './visuallyHidden.module.css';
 import { CLOCK_THEME, STRETCHED_ARC_DASH } from '../theme';
 
-const HOME_DOT_RADIUS = 5.5;
-const WORLD_DOT_RADIUS = 5;
-const MEETING_DOT_RADIUS = 6;
 const STATUS_GOOD_THRESHOLD = 3;
 // clarifies what the colored ring segments mean — otherwise nothing on
 // screen ties "colored arc" to "that location's local working hours"
@@ -783,6 +784,8 @@ export function WorldClock({
               </>
             )}
           </g>
+          {/* the star cut out of the logo, where the logo has it; fill only, so no edge cuts through the text */}
+          {neo && <path data-testid="neo-star" d={NEO_MARK_STAR} transform={neoTransform(NEO_HOME_SCALE)} fill={CLOCK_THEME.hand} fillOpacity={NEO_STAR_FILL_OPACITY} />}
           {neo && <g textAnchor="middle" fill={CLOCK_THEME.hand}>
             <text x="500" y="452" fontSize="15" letterSpacing="4.3" opacity="0.6" data-testid="center-local-label">{(shortLabels ? cityCode(home.label) : home.label.toUpperCase())}</text>
             <text x="500" y="512" fontSize="70" fontFamily={CLOCK_THEME.timeFont} fontWeight="700" className={styles.tabularTime}>{homeClock}{homePeriod && <tspan fontSize="28"> {homePeriod}</tspan>}</text>
