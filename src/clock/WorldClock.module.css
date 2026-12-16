@@ -546,10 +546,10 @@
      clock leaves the bottom-left corner free, so the status line moves there
      instead of over the bottom of the rings. --wall-corner-inset matches the
      legend's own offset (ClockLegend.module.css), and
-     --wall-legend-clearance stacks the status line above the two-row legend
-     (16px offset + 34px legend + 14px gap). */
+     --wall-legend-clearance stacks the status line above the one-line legend
+     (16px offset + 14px legend + 14px gap). */
   --wall-corner-inset: 20px;
-  --wall-legend-clearance: 64px;
+  --wall-legend-clearance: 44px;
   padding: 0;
 }
 

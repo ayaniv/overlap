@@ -791,7 +791,7 @@ describe('App — ?wall=true wall-mounted screen', () => {
       expect(isChromeHidden()).toBe(true);
     });
 
-    it('marks the stage as a wall screen, so the clock can use the hidden header\'s height', () => {
+    it('marks the stage data-wall, which centres the clock and sizes it to 94% of the shorter side', () => {
       renderApp();
       expect(screen.getByTestId('clock-stage').hasAttribute('data-wall')).toBe(true);
     });

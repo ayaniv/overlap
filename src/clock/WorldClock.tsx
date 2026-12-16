@@ -136,8 +136,9 @@ export type WorldClockProps = {
   // the chrome-fade behavior here and the scrub-hint gating in App.tsx share
   // one idle-timer instance instead of two independent listener sets)
   isIdle?: boolean;
-  // `?wall=true` (see wallMode.ts): the header is never rendered there, so the clock may use
-  // its height too (WorldClock.module.css's `[data-wall]`)
+  // `?wall=true` (see wallMode.ts): the header is never rendered, and `data-wall` makes
+  // WorldClock.module.css drop the legend band and size the whole clock to 94% of the
+  // viewport's shorter side
   isWall?: boolean;
   // first-time scrub-hint overlay (see ScrubHint.tsx); App.tsx computes the
   // full "should this actually be visible right now" gate and passes the

@@ -648,7 +648,8 @@ describe('WorldClock ambient idle mode', () => {
   });
 });
 
-// data-wall is the hook WorldClock.module.css uses to give a wall screen the header's height
+// data-wall is the hook WorldClock.module.css uses to drop the legend band and size the whole
+// clock to 94% of the viewport's shorter side (see WorldClock.wallLayout.test.ts)
 describe('WorldClock wall screen', () => {
   function renderStage(isWall?: boolean) {
     const headerExtra = <span data-testid="header-extra" />;
