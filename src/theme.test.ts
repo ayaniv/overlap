@@ -44,4 +44,9 @@ describe('Neo clock face', () => {
     expect(CLOCK_THEMES.neo.defaultCities).toBe('neo');
     expect(CLOCK_THEMES.original.defaultCities).toBe('world');
   });
+
+  it('makes only the Neo build a wall clock', () => {
+    expect(CLOCK_THEMES.neo.wallClock).toBe(true);
+    expect(CLOCK_THEMES.original.wallClock).toBe(false);
+  });
 });
