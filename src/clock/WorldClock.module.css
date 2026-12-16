@@ -530,6 +530,34 @@
   }
 }
 
+/* Center wall displays in the whole viewport, including when the legend is
+   enabled. Size the complete ring extent to fit with a small edge margin. */
+.stage[data-wall] {
+  padding: 0;
+}
+
+.stage[data-wall] .clockContainer,
+.stage[data-wall][data-legend] .clockContainer {
+  width: calc(min(94vw, 94dvh) / var(--clock-extent));
+  container-type: inline-size;
+}
+
+.stage[data-wall] .centerTime {
+  font-size: 7.714cqw;
+}
+
+.stage[data-wall] .centerLocalLabel {
+  font-size: 1.571cqw;
+  margin-bottom: 2cqw;
+  letter-spacing: 0.429cqw;
+}
+
+.stage[data-wall] .centerDate {
+  font-size: 2.571cqw;
+  margin-top: 2cqw;
+  letter-spacing: 0.286cqw;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage {
     --chrome-fade-duration: 0s;

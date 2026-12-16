@@ -483,6 +483,7 @@ export function WorldClock({
       className={styles.stage}
       aria-label="World clock — shared working hours across timezones"
       data-legend={showLegend || undefined}
+      data-wall={new URLSearchParams(window.location.search).get('wall') === 'true' || undefined}
       data-chrome-hidden={isChromeHidden || undefined}
     >
       <div className={styles.context} aria-hidden="true">
