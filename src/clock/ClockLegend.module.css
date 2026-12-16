@@ -2,8 +2,8 @@
   position: absolute;
   bottom: 16px;
   left: 20px;
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
+  display: flex;
+  flex-wrap: nowrap;
   gap: 6px 16px;
   margin: 0;
   padding: 0;
@@ -29,5 +29,28 @@
     bottom: 32px;
     left: 16px;
     gap: 6px 12px;
+  }
+}
+
+/* one line at full size needs ~350px of the ~358px a 390px phone leaves; tighten the
+   swatches and gaps so it stays one line with room for a wider fallback font */
+@media (max-width: 400px) {
+  .legend {
+    gap: 8px;
+  }
+
+  .legend li {
+    gap: 4px;
+  }
+
+  .legend svg {
+    width: 22px;
+  }
+}
+
+/* 320px phones still lack room at 11px; 10px is the floor for legible legend text */
+@media (max-width: 359px) {
+  .legend {
+    font-size: 10px;
   }
 }
