@@ -49,6 +49,11 @@
     var(--clock-max-size),
     calc(100dvh - var(--legend-band) - var(--clock-header-reserve))
   );
+  /* the centre text (.centerLocalLabel, .centerTime, .centerDate,
+     .plainHoliday) is sized in multiples of this unit, so the base sizes are
+     written once: 1px here, and a share of the clock's width on a wall screen
+     (see .stage[data-wall] .clockContainer) */
+  --center-text-unit: 1px;
 }
 
 .context {
@@ -194,16 +199,16 @@
 
 .centerLocalLabel {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 11px;
+  font-size: calc(11 * var(--center-text-unit));
   font-weight: 600;
-  letter-spacing: 3px;
+  letter-spacing: calc(3 * var(--center-text-unit));
   color: var(--color-text-muted);
-  margin-bottom: 14px;
+  margin-bottom: calc(14 * var(--center-text-unit));
 }
 
 .centerTime {
   font-family: var(--font-time);
-  font-size: 54px;
+  font-size: calc(54 * var(--center-text-unit));
   font-weight: var(--font-time-weight);
   line-height: 0.92;
   color: var(--color-text-warm);
@@ -213,12 +218,12 @@
 }
 
 .centerDate {
-  font-size: 18px;
+  font-size: calc(18 * var(--center-text-unit));
   font-weight: 500;
   color: var(--color-text-subtle);
-  letter-spacing: 2px;
+  letter-spacing: calc(2 * var(--center-text-unit));
   text-align: center;
-  margin-top: 14px;
+  margin-top: calc(14 * var(--center-text-unit));
   white-space: nowrap;
 }
 
@@ -489,10 +494,10 @@
 
 .plainHoliday {
   max-width: 28%;
-  margin-top: 6px;
+  margin-top: calc(6 * var(--center-text-unit));
   color: var(--color-text-subtle);
-  font-size: 9px;
-  letter-spacing: 0.6px;
+  font-size: calc(9 * var(--center-text-unit));
+  letter-spacing: calc(0.6 * var(--center-text-unit));
   text-align: center;
 }
 
@@ -525,21 +530,47 @@
   }
 }
 
-/* a wall screen (?wall=true) never shows the header, so the clock takes most
-   of that height too, with or without the legend. Not all of it: Neo's "now"
-   marker sits about 3% of the face above the face's own box, and with no
-   headroom a 768px-tall screen cuts it off. Kept after the legend rules
-   above, which set the same property at the same specificity. */
+/* a wall screen (?wall=true) shows no header, and its legend, status line
+   and controls are hidden until someone touches it, so the clock is centred
+   in the whole viewport (no legend band) and the whole clock, outer ring
+   extent included, fills --wall-clock-share of the viewport's shorter side.
+   No --clock-max-size cap: a wall screen is meant to be read from across the
+   room. */
 .stage[data-wall] {
-  --clock-header-reserve: 80px;
+  --wall-clock-share: 0.94;
+  --wall-clock-size: calc(min(100vw, 100dvh) * var(--wall-clock-share));
+  /* the clock width the centre text's base sizes were drawn for (the old
+     700px cap), so on a wall the text keeps its proportion to the clock */
+  --center-text-reference-size: 700;
+  /* the status line and links reappear on a touch; in landscape the round
+     clock leaves the bottom-left corner free, so the status line moves there
+     instead of over the bottom of the rings. --wall-corner-inset matches the
+     legend's own offset (ClockLegend.module.css), and
+     --wall-legend-clearance stacks the status line above the two-row legend
+     (16px offset + 34px legend + 14px gap). */
+  --wall-corner-inset: 20px;
+  --wall-legend-clearance: 64px;
+  padding: 0;
 }
 
-/* in landscape nothing sits beside the face on a wall screen either, so the
-   height limit above, not 86vmin, sets its size. Not in portrait, where the
-   width already binds. */
+/* after the legend rule above, which sets width at the same specificity */
+.stage[data-wall] .clockContainer {
+  width: calc(var(--wall-clock-size) / var(--clock-extent));
+  container-type: inline-size;
+  --center-text-unit: calc(100cqw / var(--center-text-reference-size));
+}
+
+/* after the legend's statusRow rule above, which sets bottom at the same
+   specificity */
 @media (orientation: landscape) {
-  .stage[data-wall] {
-    --clock-fit-width: 100vmin;
+  .stage[data-wall] .statusRow {
+    left: var(--wall-corner-inset);
+    bottom: var(--wall-corner-inset);
+    transform: none;
+  }
+
+  .stage[data-wall][data-legend] .statusRow {
+    bottom: var(--wall-legend-clearance);
   }
 }
 

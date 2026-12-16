@@ -33,6 +33,7 @@
     "date-holidays": "^4.0.0",
     "jsdom": "^29.1.1",
     "oxlint": "^1.71.0",
+    "postcss": "^8.5.16",
     "typescript": "~6.0.2",
     "vite": "^8.1.1",
     "vitest": "^4.1.9"
