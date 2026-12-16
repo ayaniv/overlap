@@ -648,6 +648,55 @@ describe('WorldClock ambient idle mode', () => {
   });
 });
 
+// data-wall is the hook WorldClock.module.css uses to drop the legend band and size the whole
+// clock to 94% of the viewport's shorter side (see WorldClock.wallLayout.test.ts)
+describe('WorldClock wall screen', () => {
+  function renderStage(isWall?: boolean) {
+    const headerExtra = <span data-testid="header-extra" />;
+    render(
+      <WorldClock
+        now={NOW}
+        home={HOME}
+        rings={[SF]}
+        meetings={[]}
+        mode="view"
+        onSetMode={vi.fn()}
+        isMenuExpanded={false}
+        onMenuExpandedChange={vi.fn()}
+        onShare={vi.fn()}
+        onRemoveLocation={vi.fn()}
+        onReorder={vi.fn()}
+        onUpdateLocation={vi.fn()}
+        onSetHome={vi.fn()}
+        isWall={isWall}
+        headerExtra={headerExtra}
+      />,
+    );
+    return screen.getByTestId('clock-stage');
+  }
+
+  it('marks the stage data-wall when isWall is true', () => {
+    expect(renderStage(true).hasAttribute('data-wall')).toBe(true);
+  });
+
+  it.each([false, undefined])('does not mark the stage data-wall when isWall is %s', (isWall) => {
+    expect(renderStage(isWall).hasAttribute('data-wall')).toBe(false);
+  });
+
+  it('leaves out the header (eyebrow, headline and headerExtra) when isWall is true', () => {
+    renderStage(true);
+    expect(screen.queryByTestId('clock-eyebrow')).toBeNull();
+    expect(screen.queryByTestId('clock-headline')).toBeNull();
+    expect(screen.queryByTestId('header-extra')).toBeNull();
+  });
+
+  it('renders the header when isWall is false', () => {
+    renderStage(false);
+    expect(screen.getByTestId('clock-eyebrow')).toBeTruthy();
+    expect(screen.getByTestId('header-extra')).toBeTruthy();
+  });
+});
+
 describe('WorldClock scrub hint', () => {
   it('renders the scrub hint overlay when isScrubHintVisible is true', () => {
     render(

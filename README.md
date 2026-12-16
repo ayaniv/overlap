@@ -33,6 +33,36 @@ all graphics rendered as SVG from `Intl.DateTimeFormat`, no timezone/date librar
 - DST-correct via IANA timezone ids; respects `prefers-reduced-motion`
 - Responsive layout for desktop and mobile (portrait and landscape)
 
+## Wall-mounted screens
+
+To run Overlap on a TV or monitor on the wall, add `?wall=true` (or `?wall=1`) to
+the address, before any `#c=` config:
+
+```
+https://overlapclock.com/?wall=true#c=…
+```
+
+1. Set up the clock the way you want it in a normal browser, then press Share to
+   copy its link.
+2. On the wall screen, open that link with `?wall=true` added after the `/`, and
+   make the browser full screen (or use its kiosk mode).
+
+With `wall` on, the screen:
+
+- never shows the header (the "Overlap Clock" title and the Add to Chrome button),
+  in any orientation.
+- starts with the status line, legend and controls hidden too. A touch brings them
+  back, and they fade again after a short time. In landscape the status line comes
+  back in the bottom-left corner, above the legend, so it doesn't cover the rings.
+- never plays the one-time "drag the clock" demo. It also doesn't count the demo
+  as seen, so the same browser opened without `wall` still shows it once.
+- centres the clock in the whole screen and sizes the whole clock, outer rings
+  included, to 94% of the screen's shorter side, with or without the legend. The
+  time, city and date in the middle grow with it.
+
+Any other value, such as `?wall=false`, leaves `wall` off. Links shared from a wall
+screen don't include `wall`.
+
 ## Development
 
 ```bash

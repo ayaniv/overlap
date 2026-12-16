@@ -136,6 +136,10 @@ export type WorldClockProps = {
   // the chrome-fade behavior here and the scrub-hint gating in App.tsx share
   // one idle-timer instance instead of two independent listener sets)
   isIdle?: boolean;
+  // `?wall=true` (see wallMode.ts): the header is never rendered, and `data-wall` makes
+  // WorldClock.module.css drop the legend band and size the whole clock to 94% of the
+  // viewport's shorter side
+  isWall?: boolean;
   // first-time scrub-hint overlay (see ScrubHint.tsx); App.tsx computes the
   // full "should this actually be visible right now" gate and passes the
   // result straight through here
@@ -212,6 +216,7 @@ export function WorldClock({
   isRemovingMeeting = false,
   isPortrait = false,
   isIdle = false,
+  isWall = false,
   isScrubHintVisible = false,
   onDismissScrubHint,
   isScrubHintDismissing = false,
@@ -481,20 +486,28 @@ export function WorldClock({
   return (
     <section
       className={styles.stage}
+      data-testid="clock-stage"
       aria-label="World clock — shared working hours across timezones"
       data-legend={showLegend || undefined}
       data-chrome-hidden={isChromeHidden || undefined}
+      data-wall={isWall || undefined}
     >
-      <div className={styles.context} aria-hidden="true">
-        <div className={styles.eyebrow} data-testid="clock-eyebrow">
-          Overlap&nbsp;Clock
-        </div>
-        <div className={styles.headline} data-testid="clock-headline">
-          World Clock at a Glance
-        </div>
-      </div>
+      {/* a wall screen never shows the header, not even while a touch brings the
+          controls back (those fade with data-chrome-hidden instead) */}
+      {!isWall && (
+        <>
+          <div className={styles.context} aria-hidden="true">
+            <div className={styles.eyebrow} data-testid="clock-eyebrow">
+              Overlap&nbsp;Clock
+            </div>
+            <div className={styles.headline} data-testid="clock-headline">
+              World Clock at a Glance
+            </div>
+          </div>
 
-      {headerExtra && <div className={styles.headerExtra}>{headerExtra}</div>}
+          {headerExtra && <div className={styles.headerExtra}>{headerExtra}</div>}
+        </>
+      )}
 
       <div className={styles.controlClusterWrap}>
         <ControlCluster

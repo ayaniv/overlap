@@ -26,6 +26,7 @@ import { useIsIdle } from './hooks/useIsIdle';
 import { useIsPortrait } from './hooks/useIsPortrait';
 import { useNow } from './hooks/useNow';
 import { useToast } from './hooks/useToast';
+import { isWallMode, withoutWallParam } from './hooks/wallMode';
 
 // how close the scrub preview needs to land to an existing meeting's instant to
 // surface it (as ControlCluster's extra "Remove Meeting" button) — a window,
@@ -70,14 +71,21 @@ function App() {
   // empty dep array is enough. Read before useIsIdle below since it feeds that hook's initial
   // value. See isMobileOS.ts.
   const isMobile = useMemo(isMobileOS, []);
+  // `?wall=true`, read once like isMobile: a wall-mounted screen, whatever its orientation or
+  // device. See wallMode.ts.
+  const isWall = useMemo(() => isWallMode(), []);
   // a portrait, non-mobile display (a desktop/kiosk PC rotated vertically — the actual
   // wall-kiosk signal, since real desktop use is landscape and mobile is exempted regardless
   // of orientation) starts already in the ambient/idle state instead of waiting out the first
   // DEFAULT_IDLE_TIMEOUT_MS: there's nobody at arm's reach yet, so it should read as a clean
   // ambient display from the very first frame. Any real activity — not just a specific
-  // gesture — clears it exactly like the normal timeout-based path already does.
-  const isIdle = useIsIdle(undefined, isPortrait && !isMobile);
-  const [isScrubHintUnseen, setIsScrubHintUnseen] = useState(() => !hasSeenScrubHint());
+  // gesture — clears it exactly like the normal timeout-based path already does. A wall screen
+  // (isWall) is the same case, said outright instead of inferred from the orientation.
+  const isIdle = useIsIdle(undefined, isWall || (isPortrait && !isMobile));
+  // a wall screen never gets the one-time hint: whoever walks up to it isn't the person the
+  // tutorial is for, and since it never shows there it's never marked seen either (see the
+  // appearance effect below), so this same browser opened normally still gets it
+  const [isScrubHintUnseen, setIsScrubHintUnseen] = useState(() => !isWall && !hasSeenScrubHint());
   // full gate for "is the hint actually visible/animating right now" — the
   // narrower `isScrubHintUnseen` state only tracks permanent dismissal. Shown
   // by default (like the header/title/ControlCluster chrome) and hidden by
@@ -341,8 +349,9 @@ function App() {
   );
 
   // stable identity: window.location.href is read fresh at call time inside
-  // useShareHandler, so the getter itself never needs to change
-  const getShareUrl = useCallback(() => window.location.href, []);
+  // useShareHandler, so the getter itself never needs to change. Strips `?wall` so a link
+  // shared from a wall screen opens as a normal clock for whoever receives it.
+  const getShareUrl = useCallback(() => withoutWallParam(window.location.href), []);
   const handleShare = useShareHandler(getShareUrl, showToast);
 
   // memoized (mirrors WorldClock's effectiveNow) so matchedMeeting below only
@@ -467,6 +476,7 @@ function App() {
       isRemovingMeeting={isRemovingMeeting}
       isPortrait={panelIsPortrait}
       isIdle={isIdle}
+      isWall={isWall}
       isScrubHintVisible={isScrubHintActive}
       onDismissScrubHint={handleDismissScrubHint}
       isScrubHintDismissing={isDismissingScrubHint}

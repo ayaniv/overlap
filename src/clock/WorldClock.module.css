@@ -30,6 +30,30 @@
      of sync with each other the way two independent magic numbers could */
   --header-extra-top: 100px;
   --header-extra-left: 44px;
+  /* single source of truth for the clock face's size: --clock-size, read by
+     both .clockContainer rules (with and without the legend). The portrait,
+     legend and wall rules only change the inputs below, never the formula.
+     --clock-fit-width: the viewport share the face may take.
+     --clock-max-size: the cap, so big screens get a big clock without it
+     growing without bound (raised from 700px by half, for presentation and
+     wall screens; portrait shares it).
+     --clock-header-reserve: height kept free for the header above the face
+       (none without the legend, as before: there the width limit binds first).
+     --legend-band: the footer band the legend sits in (none without it). */
+  --clock-fit-width: 86vmin;
+  --clock-max-size: 1050px;
+  --clock-header-reserve: 0px;
+  --legend-band: 0px;
+  --clock-size: min(
+    var(--clock-fit-width),
+    var(--clock-max-size),
+    calc(100dvh - var(--legend-band) - var(--clock-header-reserve))
+  );
+  /* the centre text (.centerLocalLabel, .centerTime, .centerDate,
+     .plainHoliday) is sized in multiples of this unit, so the base sizes are
+     written once: 1px here, and a share of the clock's width on a wall screen
+     (see .stage[data-wall] .clockContainer) */
+  --center-text-unit: 1px;
 }
 
 .context {
@@ -116,7 +140,7 @@
 
 .clockContainer {
   position: relative;
-  width: min(86vmin, 700px);
+  width: var(--clock-size);
   aspect-ratio: 1 / 1;
   /* portrait rule below sizes this past the stage's own width; without this
      the flex row's default shrink-to-fit clamps it back down (M5) */
@@ -175,16 +199,16 @@
 
 .centerLocalLabel {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 11px;
+  font-size: calc(11 * var(--center-text-unit));
   font-weight: 600;
-  letter-spacing: 3px;
+  letter-spacing: calc(3 * var(--center-text-unit));
   color: var(--color-text-muted);
-  margin-bottom: 14px;
+  margin-bottom: calc(14 * var(--center-text-unit));
 }
 
 .centerTime {
   font-family: var(--font-time);
-  font-size: 54px;
+  font-size: calc(54 * var(--center-text-unit));
   font-weight: var(--font-time-weight);
   line-height: 0.92;
   color: var(--color-text-warm);
@@ -194,12 +218,12 @@
 }
 
 .centerDate {
-  font-size: 18px;
+  font-size: calc(18 * var(--center-text-unit));
   font-weight: 500;
   color: var(--color-text-subtle);
-  letter-spacing: 2px;
+  letter-spacing: calc(2 * var(--center-text-unit));
   text-align: center;
-  margin-top: 14px;
+  margin-top: calc(14 * var(--center-text-unit));
   white-space: nowrap;
 }
 
@@ -359,10 +383,8 @@
   .stage {
     --header-extra-top: 40px;
     --header-extra-left: 16px;
-  }
-
-  .clockContainer {
-    width: min(165vw, 760px);
+    /* the same --clock-max-size as landscape (this used to cap at 760px) */
+    --clock-fit-width: 165vw;
   }
 
   .modePanel {
@@ -472,10 +494,10 @@
 
 .plainHoliday {
   max-width: 28%;
-  margin-top: 6px;
+  margin-top: calc(6 * var(--center-text-unit));
   color: var(--color-text-subtle);
-  font-size: 9px;
-  letter-spacing: 0.6px;
+  font-size: calc(9 * var(--center-text-unit));
+  letter-spacing: calc(0.6 * var(--center-text-unit));
   text-align: center;
 }
 
@@ -493,11 +515,73 @@
 /* Reserve a footer band so the legend cannot cover the clock on short screens. */
 .stage[data-legend] {
   box-sizing: border-box;
-  padding-bottom: 80px;
+  --legend-band: 80px;
+  --clock-header-reserve: 160px;
+  padding-bottom: var(--legend-band);
 }
 
 .stage[data-legend] .clockContainer {
-  width: calc(min(86vmin, 700px, calc(100dvh - 240px)) / var(--clock-extent));
+  width: calc(var(--clock-size) / var(--clock-extent));
+}
+
+@media (orientation: portrait) {
+  .stage[data-legend] {
+    --clock-header-reserve: 180px;
+  }
+}
+
+/* a wall screen (?wall=true) shows no header, and its legend, status line
+   and controls are hidden until someone touches it, so the clock is centred
+   in the whole viewport (no legend band) and the whole clock, outer ring
+   extent included, fills --wall-clock-share of the viewport's shorter side.
+   No --clock-max-size cap: a wall screen is meant to be read from across the
+   room. */
+.stage[data-wall] {
+  --wall-clock-share: 0.94;
+  --wall-clock-size: calc(min(100vw, 100dvh) * var(--wall-clock-share));
+  /* the clock width the centre text's base sizes were drawn for (the old
+     700px cap), so on a wall the text keeps its proportion to the clock */
+  --center-text-reference-size: 700;
+  /* the status line and links reappear on a touch; in landscape the round
+     clock leaves the bottom-left corner free, so the status line moves there
+     instead of over the bottom of the rings. --wall-corner-inset matches the
+     legend's own offset (ClockLegend.module.css), and
+     --wall-legend-clearance stacks the status line above the one-line legend
+     (16px offset + 14px legend + 14px gap). */
+  --wall-corner-inset: 20px;
+  --wall-legend-clearance: 44px;
+  padding: 0;
+}
+
+/* after the legend rule above, which sets width at the same specificity */
+.stage[data-wall] .clockContainer {
+  width: calc(var(--wall-clock-size) / var(--clock-extent));
+  container-type: inline-size;
+  --center-text-unit: calc(100cqw / var(--center-text-reference-size));
+}
+
+/* after the legend's statusRow rule above, which sets bottom at the same
+   specificity */
+@media (orientation: landscape) {
+  .stage[data-wall] .statusRow {
+    left: var(--wall-corner-inset);
+    bottom: var(--wall-corner-inset);
+    transform: none;
+  }
+
+  .stage[data-wall][data-legend] .statusRow {
+    bottom: var(--wall-legend-clearance);
+  }
+}
+
+/* portrait tablets and kiosks (wider than the 700px phone breakpoint used
+   below) keep the whole face on screen, with a 16px margin each side since
+   Neo's rings reach the edges of the face's box; only phones bleed the outer
+   rings off the sides. */
+@media (orientation: portrait) and (min-width: 701px) {
+  .stage {
+    --clock-fit-width: calc(100vw - 32px);
+  }
 }
 
 .stage[data-legend] .statusRow {
@@ -516,12 +600,6 @@
 
 .legendSetting input {
   accent-color: var(--color-accent);
-}
-
-@media (orientation: portrait) {
-  .stage[data-legend] .clockContainer {
-    width: calc(min(165vw, 760px, calc(100dvh - 260px)) / var(--clock-extent));
-  }
 }
 
 @media (max-width: 700px) {
